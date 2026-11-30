@@ -259,6 +259,9 @@ function TimeGrid({ days, today, onSelect, onAdd }: { days: string[]; today: str
                 <div key={b.id}>
                   <button
                     onClick={() => onSelect(b)}
+                    title={b.status === "blocked" ? b.name : `${fmtHour(b.start)}–${fmtHour(b.end)} · ${b.guests} os.
+${extrasShort(b) || "bez dodatków"}
+${b.name}`}
                     className={`absolute inset-x-1 flex flex-col items-start justify-start overflow-hidden rounded-lg p-1.5 text-left text-[11px] leading-tight shadow-sm ${STATUS[st].cls}`}
                     style={{ top: (b.start - CONFIG.openHour) * HOUR_PX + 1, height: (b.end - b.start) * HOUR_PX - 2 }}
                   >
