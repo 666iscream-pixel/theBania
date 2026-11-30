@@ -103,15 +103,17 @@ export function extrasLong(b: Pick<Booking, "addons">) {
   return ADDONS.filter((a) => b.addons?.[a.id]).map((a) => (a.max === 1 ? a.name : `${a.name} × ${b.addons![a.id]}`));
 }
 
-// Skrót dla zmiany: „beczka 2 h · 2× dąb · grill” — widać bez otwierania rezerwacji.
-export function extrasShort(b: Pick<Booking, "addons" | "tubHours">) {
+// Skróty dla zmiany: „beczka 2 h”, „2× dąb”, „grill” — widać bez otwierania rezerwacji.
+export function extrasList(b: Pick<Booking, "addons" | "tubHours">) {
   const out = b.tubHours ? [`beczka ${b.tubHours} h`] : [];
   for (const a of ADDONS) {
     const q = b.addons?.[a.id];
     if (q) out.push(a.max === 1 ? a.short : `${q}× ${a.short}`);
   }
-  return out.join(" · ");
+  return out;
 }
+
+export const extrasShort = (b: Pick<Booking, "addons" | "tubHours">) => extrasList(b).join(" · ");
 
 export function rangeKeys(from: string, days: number) {
   return Array.from({ length: days }, (_, i) => addDays(from, i));

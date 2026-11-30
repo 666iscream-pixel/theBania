@@ -5,7 +5,7 @@ import { useMemo, useState } from "react";
 import { ADDONS, CONFIG, PARMISTRZ_PRICE } from "@/lib/config";
 import { activePromo, fillTemplate, isBlacklisted, NOTIFY_EVENTS, TEMPLATE_VARS, unknownVars, type AdminSettings, type NotifyEvent } from "@/lib/admin";
 import { addDays, DAYS_SHORT, fmtDate, fmtDateShort, fmtHour, fromKey, isWeekendRate, monthName, todayKey, toKey } from "@/lib/dates";
-import { extrasLong, extrasShort, type Booking } from "@/lib/bookings";
+import { extrasList, extrasLong, extrasShort, type Booking } from "@/lib/bookings";
 import { PHOTOS, photoUrl } from "@/lib/gallery";
 import { asset } from "@/lib/asset";
 import { dueOnSite, zl } from "@/lib/pricing";
@@ -273,7 +273,11 @@ ${b.name}`}
                       <div className="truncate">{b.name}</div>
                     ) : (
                       <>
-                        {extrasShort(b) && <div className="font-medium">{extrasShort(b)}</div>}
+                        {extrasList(b).length > 0 && (
+                          <ul className="my-0.5 font-medium">
+                            {extrasList(b).map((x) => <li key={x}>• {x}</li>)}
+                          </ul>
+                        )}
                         {single && <div>Na miejscu: {zl(dueOnSite(b, admin).amount)}{b.addons?.parmistrz ? " + parowanie" : ""}</div>}
                         <div className="truncate opacity-75">{b.name}</div>
                       </>
@@ -373,7 +377,10 @@ function BookingDrawer({ booking, canBan, onClose }: { booking: Booking; canBan:
           <Item k="Telefon" v={b.phone || "—"} />
           <Item k="Źródło" v={b.source === "phone" ? "Ręczna (wpisał menedżer)" : "Strona www"} />
           <Item k="Goście" v={String(b.guests)} />
-          <Item k="Dodatki" v={extrasShort(b) || "—"} />
+          <div className="flex justify-between gap-4 border-b border-line pb-2">
+            <dt className="text-muted">Dodatki</dt>
+            <dd className="text-right font-medium">{extrasList(b).length ? extrasList(b).map((x) => <div key={x}>• {x}</div>) : "—"}</dd>
+          </div>
           {st !== "blocked" && (
             <>
               <Item k="Zadatek" v={b.status === "paid" ? "opłacony" : "nieopłacony"} />
@@ -1157,7 +1164,9 @@ function ExportView({ from }: { from: string }) {
                   {days > 1 && <td className="whitespace-nowrap p-3">{fmtDateShort(b.date)}</td>}
                   <td className="whitespace-nowrap p-3 font-semibold">{fmtHour(b.start)}–{fmtHour(b.end)}</td>
                   <td className="p-3">{b.guests}</td>
-                  <td className="p-3">{extrasShort(b) || "—"}</td>
+                  <td className="p-3">
+                    {extrasList(b).length ? <ul>{extrasList(b).map((x) => <li key={x}>• {x}</li>)}</ul> : "—"}
+                  </td>
                   <td className="whitespace-nowrap p-3 font-semibold">
                     {due(b)}
                     {b.status !== "paid" && <div className="text-xs font-normal text-ember">zadatek nieopłacony</div>}
