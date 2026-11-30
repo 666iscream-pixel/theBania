@@ -677,7 +677,7 @@ function ServicesView() {
   const on = (id: string) => !admin.addonsOff.includes(id);
   const toggle = (id: string) => setAdmin({ addonsOff: on(id) ? [...admin.addonsOff, id] : admin.addonsOff.filter((x) => x !== id) });
   return (
-    <Page title="Usługi i dodatki" sub="Wstrzymana usługa jest na stronie oznaczona jako „chwilowo niedostępna” i nie da się jej wybrać. Wcześniejsze rezerwacje się nie zmieniają.">
+    <Page title="Usługi i dodatki" sub="Wyłączona usługa jest na stronie oznaczona jako „chwilowo niedostępna” i nie da się jej wybrać. Wcześniejsze rezerwacje się nie zmieniają.">
       <div className="divide-y divide-line rounded-2xl bg-paper ring-1 ring-line">
         <div className="flex flex-wrap items-center justify-between gap-3 p-4">
           <div className={on("tub") ? "" : "opacity-60"}>
@@ -710,21 +710,23 @@ function ServicesView() {
           </div>
         ))}
       </div>
-      {!on("witki-dab") && on("parmistrz") && <p className="mt-3 text-sm text-ember">Witki dębowe są wstrzymane — ceremonii z parmistrzem też nie da się teraz wybrać.</p>}
+      {!on("witki-dab") && on("parmistrz") && <p className="mt-3 text-sm text-ember">Witki dębowe są wyłączone — ceremonii z parmistrzem też nie da się teraz wybrać.</p>}
       <Saved />
     </Page>
   );
 }
 
+// Przełącznik jak w telefonie: zielony = gość może wybrać, szary = wstrzymane.
 function Toggle({ on, onChange }: { on: boolean; onChange: () => void }) {
   return (
-    <button
-      onClick={onChange}
-      aria-pressed={on}
-      className={`flex w-32 items-center justify-center gap-2 rounded-full px-3 py-2 text-xs font-semibold ${on ? "bg-moss/15 text-moss" : "bg-ember/10 text-ember"}`}
-    >
-      <span className={`h-2 w-2 rounded-full ${on ? "bg-moss" : "bg-ember"}`} />
-      {on ? "Dostępna" : "Wstrzymana"}
+    <button role="switch" aria-checked={on} onClick={onChange} className="flex w-48 items-center gap-3 text-left">
+      <span className={`relative h-7 w-12 shrink-0 rounded-full transition ${on ? "bg-moss" : "bg-neutral-300"}`}>
+        <span className={`absolute top-1 h-5 w-5 rounded-full bg-white shadow transition-all ${on ? "left-6" : "left-1"}`} />
+      </span>
+      <span className="leading-tight">
+        <span className={`block text-sm font-semibold ${on ? "text-moss" : "text-ember"}`}>{on ? "Włączona" : "Wyłączona"}</span>
+        <span className="block text-[11px] text-muted">{on ? "goście mogą wybrać" : "niedostępna na stronie"}</span>
+      </span>
     </button>
   );
 }
