@@ -1,19 +1,7 @@
-import { SiteHeader } from "@/components/SiteHeader";
-import { SiteFooter } from "@/components/SiteFooter";
-import { DemoPanel } from "@/components/DemoPanel";
-import { BookingFlow } from "./BookingFlow";
+import { Rezerwacja, rezerwacjaMeta } from "@/views/Pages";
 
-export const metadata = { title: "Rezerwacja online — The Bania Wrocław" };
+export const metadata = rezerwacjaMeta("pl");
 
-export default function Rezerwacja() {
-  return (
-    <>
-      <SiteHeader />
-      <main className="wrap pb-24 pt-10">
-        <BookingFlow />
-      </main>
-      <SiteFooter />
-      <DemoPanel />
-    </>
-  );
+export default function Page() {
+  return <Rezerwacja lang="pl" />;
 }

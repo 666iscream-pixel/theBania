@@ -2,6 +2,7 @@ import { ADDONS, CONFIG, type Promo } from "./config";
 import { ADMIN_DEFAULTS, type AdminSettings } from "./admin";
 import { isHoliday, isWeekendRate } from "./dates";
 import type { Booking } from "./bookings";
+import type { Lang } from "./i18n";
 
 export type PriceInput = {
   date: string;
@@ -39,23 +40,33 @@ export function rateFor(date: string, s: PriceSettings = ADMIN_DEFAULTS) {
   return isWeekendRate(date, s.holidays) ? s.weekend : s.weekday;
 }
 
-export function calcPrice(p: PriceInput, s: PriceSettings = ADMIN_DEFAULTS): PriceResult {
+const L = {
+  pl: { bania: "Bania", h: "h", from3: "−50% od 3. godziny", holiday: "święto", tub: "Gorąca beczka", tubDetail: "od 3. godziny −50%", onSite: "płatne na miejscu" },
+  ru: { bania: "Баня", h: "ч", from3: "−50% с 3-го часа", holiday: "праздник", tub: "Горячий чан", tubDetail: "с 3-го часа −50%", onSite: "оплата на месте" },
+  en: { bania: "Banya", h: "h", from3: "−50% from the 3rd hour", holiday: "holiday", tub: "Hot tub", tubDetail: "−50% from the 3rd hour", onSite: "paid on site" },
+};
+
+export const addonName = (a: (typeof ADDONS)[number], lang: Lang = "pl") => (lang === "pl" ? a.name : a[lang]);
+
+export function calcPrice(p: PriceInput, s: PriceSettings = ADMIN_DEFAULTS, lang: Lang = "pl"): PriceResult {
+  const t = L[lang];
   const rate = rateFor(p.date, s);
   const lines: PriceLine[] = [];
   const full = Math.min(p.hours, CONFIG.prices.discountFromHour - 1);
   const half = p.hours - full;
   lines.push({
-    label: `Bania, ${p.hours} h`,
-    detail: `${full} × ${rate} zł${half ? ` + ${half} × ${rate * (1 - CONFIG.prices.discount)} zł (−50% od 3. godziny)` : ""}${isHoliday(p.date, s.holidays) ? " · święto" : ""}`,
+    label: `${t.bania}, ${p.hours} ${t.h}`,
+    detail: `${full} × ${rate} zł${half ? ` + ${half} × ${rate * (1 - CONFIG.prices.discount)} zł (${t.from3})` : ""}${isHoliday(p.date, s.holidays) ? ` · ${t.holiday}` : ""}`,
     amount: hoursCost(rate, p.hours),
   });
   if (p.tubHours > 0) {
-    lines.push({ label: `Gorąca beczka, ${p.tubHours} h`, detail: `od 3. godziny −50%`, amount: hoursCost(s.tubPerHour, p.tubHours) });
+    lines.push({ label: `${t.tub}, ${p.tubHours} ${t.h}`, detail: t.tubDetail, amount: hoursCost(s.tubPerHour, p.tubHours) });
   }
   for (const a of ADDONS) {
     const q = p.addons[a.id] || 0;
     const price = a.id in s.addonPrices ? s.addonPrices[a.id] : a.price;
-    if (q > 0) lines.push({ label: a.max === 1 ? a.name : `${a.name} × ${q}`, detail: price === null ? "płatne na miejscu" : undefined, amount: (price ?? 0) * q });
+    const name = addonName(a, lang);
+    if (q > 0) lines.push({ label: a.max === 1 ? name : `${name} × ${q}`, detail: price === null ? t.onSite : undefined, amount: (price ?? 0) * q });
   }
   const subtotal = lines.reduce((a, l) => a + l.amount, 0);
   const discount = p.promo ? Math.round((subtotal * p.promo.percent) / 100) : 0;

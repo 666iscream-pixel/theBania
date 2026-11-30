@@ -6,7 +6,7 @@ import { asset } from "@/lib/asset";
 export type Occasion = { title: string; text: string; img: string };
 
 // Lista okazji z podmianą zdjęcia — akcent bez dodatkowych ikon.
-export function Occasions({ items }: { items: Occasion[] }) {
+export function Occasions({ items, eyebrow, title }: { items: Occasion[]; eyebrow: string; title: string }) {
   const [active, setActive] = useState(0);
   return (
     <div className="grid items-stretch gap-10 lg:grid-cols-2 lg:gap-16">
@@ -23,8 +23,8 @@ export function Occasions({ items }: { items: Occasion[] }) {
         ))}
       </div>
       <div className="flex flex-col justify-center">
-        <p className="font-hand text-3xl text-moss">Dla kogo</p>
-        <h2 className="font-display text-4xl sm:text-5xl">Na każdą okazję.</h2>
+        <p className="font-hand text-3xl text-moss">{eyebrow}</p>
+        <h2 className="font-display text-4xl sm:text-5xl">{title}</h2>
         <ul className="mt-8 space-y-2">
           {items.map((o, i) => (
             <li key={o.title}>

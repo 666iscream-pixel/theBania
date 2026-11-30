@@ -1,9 +1,10 @@
 import { SiteHeader } from "./SiteHeader";
 import { SiteFooter } from "./SiteFooter";
 import { Art, type ArtName } from "./Art";
+import type { Lang } from "@/lib/i18n";
 
 // Nagłówek strony w stylu postów: rycina + gruby tytuł z kropką.
-export function PageShell({ art, eyebrow, title, intro, children }: { art?: ArtName; eyebrow?: string; title: string; intro?: string; children: React.ReactNode }) {
+export function PageShell({ lang = "pl", art, eyebrow, title, intro, children }: { lang?: Lang; art?: ArtName; eyebrow?: string; title: string; intro?: string; children: React.ReactNode }) {
   return (
     <>
       <SiteHeader />
@@ -20,7 +21,7 @@ export function PageShell({ art, eyebrow, title, intro, children }: { art?: ArtN
         </div>
         <div className="wrap pb-24 pt-12">{children}</div>
       </main>
-      <SiteFooter />
+      <SiteFooter lang={lang} />
     </>
   );
 }

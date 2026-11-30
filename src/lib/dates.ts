@@ -39,21 +39,43 @@ export function fmtHour(h: number) {
   return `${pad(Math.floor(h) % 24)}:${pad(Math.round((h % 1) * 60))}`;
 }
 
-const MONTHS = ["stycznia", "lutego", "marca", "kwietnia", "maja", "czerwca", "lipca", "sierpnia", "września", "października", "listopada", "grudnia"];
-const MONTHS_NOM = ["Styczeń", "Luty", "Marzec", "Kwiecień", "Maj", "Czerwiec", "Lipiec", "Sierpień", "Wrzesień", "Październik", "Listopad", "Grudzień"];
-const DAYS = ["niedziela", "poniedziałek", "wtorek", "środa", "czwartek", "piątek", "sobota"];
-export const DAYS_SHORT = ["Pn", "Wt", "Śr", "Cz", "Pt", "So", "Nd"];
+import type { Lang } from "./i18n";
 
-export function fmtDate(key: string) {
+const MONTHS = {
+  pl: ["stycznia", "lutego", "marca", "kwietnia", "maja", "czerwca", "lipca", "sierpnia", "września", "października", "listopada", "grudnia"],
+  ru: ["января", "февраля", "марта", "апреля", "мая", "июня", "июля", "августа", "сентября", "октября", "ноября", "декабря"],
+  en: ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"],
+};
+const MONTHS_NOM = {
+  pl: ["Styczeń", "Luty", "Marzec", "Kwiecień", "Maj", "Czerwiec", "Lipiec", "Sierpień", "Wrzesień", "Październik", "Listopad", "Grudzień"],
+  ru: ["Январь", "Февраль", "Март", "Апрель", "Май", "Июнь", "Июль", "Август", "Сентябрь", "Октябрь", "Ноябрь", "Декабрь"],
+  en: ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"],
+};
+const DAYS = {
+  pl: ["niedziela", "poniedziałek", "wtorek", "środa", "czwartek", "piątek", "sobota"],
+  ru: ["воскресенье", "понедельник", "вторник", "среда", "четверг", "пятница", "суббота"],
+  en: ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"],
+};
+const SHORT = {
+  pl: ["Pn", "Wt", "Śr", "Cz", "Pt", "So", "Nd"],
+  ru: ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"],
+  en: ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"],
+};
+
+// Panel administratora jest po polsku — stąd domyślne "pl".
+export const DAYS_SHORT = SHORT.pl;
+export const daysShort = (lang: Lang = "pl") => SHORT[lang];
+
+export function fmtDate(key: string, lang: Lang = "pl") {
   const d = fromKey(key);
-  return `${DAYS[d.getDay()]}, ${d.getDate()} ${MONTHS[d.getMonth()]}`;
+  return `${DAYS[lang][d.getDay()]}, ${d.getDate()} ${MONTHS[lang][d.getMonth()]}`;
 }
 
-export function fmtDateShort(key: string) {
+export function fmtDateShort(key: string, lang: Lang = "pl") {
   const d = fromKey(key);
-  return `${d.getDate()} ${MONTHS[d.getMonth()]}`;
+  return `${d.getDate()} ${MONTHS[lang][d.getMonth()]}`;
 }
 
-export function monthName(year: number, month: number) {
-  return `${MONTHS_NOM[month]} ${year}`;
+export function monthName(year: number, month: number, lang: Lang = "pl") {
+  return `${MONTHS_NOM[lang][month]} ${year}`;
 }

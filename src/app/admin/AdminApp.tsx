@@ -77,7 +77,7 @@ function AdminInner() {
           <Logo size={48} />
           <div>
             <div className="font-semibold">Panel</div>
-            <div className="text-xs text-muted">The Bania · demo</div>
+            <div className="text-xs text-muted">The Bania</div>
           </div>
         </div>
         <div className="mt-5">

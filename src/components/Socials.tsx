@@ -1,4 +1,5 @@
 import { CONFIG } from "@/lib/config";
+import type { Lang } from "@/lib/i18n";
 
 const ITEMS = [
   {
@@ -45,12 +46,14 @@ export function Socials({ tone = "dark", size = 44 }: { tone?: "dark" | "light";
 }
 
 // Wersja z opisami — na stronę kontakt, gdzie same ikony wyglądają zbyt skromnie.
-export function SocialCards() {
-  const subs = [
-    `@the_bania_ · ${CONFIG.instagramFollowers} obserwujących`,
-    "The Bania Wrocław · aktualności",
-    `${CONFIG.googleRating} ★ · ${CONFIG.googleReviews} opinii — zostaw swoją`,
-  ];
+const SUBS = {
+  pl: [`@the_bania_ · ${CONFIG.instagramFollowers} obserwujących`, "The Bania Wrocław · aktualności", `${CONFIG.googleRating} ★ · ${CONFIG.googleReviews} opinii — zostaw swoją`],
+  ru: ["@the_bania_ · 6 тыс. подписчиков", "The Bania Wrocław · новости", `${CONFIG.googleRating} ★ · ${CONFIG.googleReviews} отзывов — оставьте свой`],
+  en: ["@the_bania_ · 6k followers", "The Bania Wrocław · news", `${CONFIG.googleRating} ★ · ${CONFIG.googleReviews} reviews — add yours`],
+};
+
+export function SocialCards({ lang = "pl" }: { lang?: Lang }) {
+  const subs = SUBS[lang];
   const names = ["Instagram", "Facebook", "Google"];
   return (
     <ul className="divide-y divide-line overflow-hidden rounded-[1.5rem] bg-paper ring-1 ring-line">

@@ -48,21 +48,33 @@ export type Addon = {
   hint?: string;
   max?: number;
   short: string; // skrót do kalendarza i raportu dla zmiany
+  ru: string;
+  en: string;
 };
 
 // Ceny z cennika na Instagramie (Oferta).
 // Parmistrz: gość tylko zaznacza, że chce parowania — liczbę osób i wejść ustala się na miejscu (90 zł / os., kolejne wejście 40 zł).
 export const ADDONS: Addon[] = [
-  { id: "witki-brzoza", name: "Witki brzozowe", price: 50, unit: "szt.", short: "brzoza" },
-  { id: "witki-dab", name: "Witki dębowe", price: 50, unit: "szt.", short: "dąb" },
-  { id: "witki-eukaliptus", name: "Witki eukaliptusowe", price: 50, unit: "szt.", short: "eukaliptus" },
-  { id: "grill", name: "Rozpalenie grilla + węgiel", price: 40, unit: "usł.", hint: "Grill sam w sobie jest bezpłatny", max: 1, short: "grill" },
-  { id: "parmistrz", name: "Ceremonia z parmistrzem", price: null, unit: "rez.", max: 1, short: "parowanie" },
+  { id: "witki-brzoza", name: "Witki brzozowe", price: 50, unit: "szt.", short: "brzoza", ru: "Берёзовый веник", en: "Birch whisk" },
+  { id: "witki-dab", name: "Witki dębowe", price: 50, unit: "szt.", short: "dąb", ru: "Дубовый веник", en: "Oak whisk" },
+  { id: "witki-eukaliptus", name: "Witki eukaliptusowe", price: 50, unit: "szt.", short: "eukaliptus", ru: "Эвкалиптовый веник", en: "Eucalyptus whisk" },
+  { id: "grill", name: "Rozpalenie grilla + węgiel", price: 40, unit: "usł.", hint: "Grill sam w sobie jest bezpłatny", max: 1, short: "grill", ru: "Розжиг гриля + уголь", en: "Grill lit + charcoal" },
+  { id: "parmistrz", name: "Ceremonia z parmistrzem", price: null, unit: "rez.", max: 1, short: "parowanie", ru: "Парение с пармастером", en: "Steam ceremony with a banya master" },
 ];
 export const PARMISTRZ_PRICE = { first: 90, next: 40 };
 
 export const INCLUDED = ["Czapeczki saunowe", "Rękawiczki dla witków", "Kapcie", "Herbata oraz kawa", "Miód", "Owoce", "Zimna beczka"];
 export const BRING = ["Ręcznik", "Napoje", "Jedzenie", "Strój kąpielowy*"];
+export const INCLUDED_I18N = {
+  pl: INCLUDED,
+  ru: ["Банные шапки", "Рукавицы для веников", "Тапочки", "Чай и кофе", "Мёд", "Фрукты", "Холодная купель"],
+  en: ["Sauna hats", "Gloves for the whisks", "Slippers", "Tea and coffee", "Honey", "Fruit", "Cold plunge tub"],
+};
+export const BRING_I18N = {
+  pl: BRING,
+  ru: ["Полотенце", "Напитки", "Еду", "Купальник*"],
+  en: ["Towel", "Drinks", "Food", "Swimwear*"],
+};
 
 export type Promo = { code: string; percent: number; label: string };
 
