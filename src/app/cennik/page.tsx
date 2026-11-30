@@ -48,7 +48,7 @@ const GROUPS: { id: string; art: ArtName; title: string; sub: string; lines: Lin
       { name: "Witki eukaliptusowe", price: "50 zł / szt." },
       { name: "Grill", note: "rozpalanie we własnym zakresie", price: "0 zł" },
       { name: "Rozpalenie grilla + węgiel", note: "wszystkie narzędzia są na miejscu", price: "40 zł" },
-      { name: "Ceremonia z parmistrzem", note: "sesja dla 1 gościa", price: "zapytaj" },
+      { name: "Ceremonia z parmistrzem", note: "1 osoba · każde kolejne wejście 40 zł · płatne na miejscu", price: "90 zł" },
     ],
   },
   {

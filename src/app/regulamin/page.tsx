@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { PageShell } from "@/components/PageShell";
 import { Art, type ArtName } from "@/components/Art";
-import { BRING, CONFIG, INCLUDED } from "@/lib/config";
+import { BRING, CONFIG, INCLUDED, PARMISTRZ_PRICE } from "@/lib/config";
 
 export const metadata = {
   title: "Regulamin i FAQ — The Bania Wrocław",
@@ -19,6 +19,7 @@ const SECTIONS = [
 const BOOKING: { k: string; v: string }[] = [
   { k: "Zadatek", v: `${CONFIG.deposit} zł przy każdej rezerwacji. Online płacisz od razu (BLIK, Przelewy24, karta). Przy rezerwacji telefonicznej dostajesz SMS z linkiem — masz 1 godzinę na wpłatę.` },
   { k: "Zwrot zadatku", v: "Zadatek jest bezzwrotny — gwarantuje, że termin czeka tylko na Was." },
+  { k: "Zmiana terminu", v: "Przy przeniesieniu wizyty na inny dzień lub godzinę zadatek wpłaca się ponownie — wcześniejszy nie przechodzi na nowy termin." },
   { k: "Reszta płatności", v: "Pozostałą kwotę płacisz na miejscu, w dniu wizyty." },
   { k: "Czas wizyty", v: "Minimum 2 godziny, codziennie od 12:00. Wizyta kończy się najpóźniej o 00:00." },
   { k: "Liczba gości", v: `Cena obejmuje do 6 osób. Maksymalnie ${CONFIG.maxGuests} osób — dopłata ${CONFIG.extraGuestPerHour} zł/h za każdą kolejną, liczona na miejscu.` },
@@ -56,6 +57,10 @@ const FAQ: { q: string; a: React.ReactNode }[] = [
   { q: "Co trzeba zabrać ze sobą?", a: `${BRING.join(", ").replace("*", "")} — strój kąpielowy, jeśli zamierzają Państwo korzystać z gorącej beczki.` },
   { q: "Czy można przynosić swoje napoje oraz jedzenie?", a: "Można. Pamiętajmy jednak, że spożywanie alkoholu jest bardzo szkodliwe dla zdrowia." },
   { q: "Czy jest strefa do grillowania?", a: "Tak. Korzystanie z grilla we własnym zakresie jest bezpłatne, a na życzenie rozpalimy grill i zapewnimy węgiel (40 zł)." },
+  {
+    q: "Jak działa ceremonia z parmistrzem?",
+    a: `Przy rezerwacji wystarczy zaznaczyć, że chcecie parowania (potrzebne są min. 2 witki dębowe). Ile osób i ile wejść — ustalicie z parmistrzem na miejscu, plany mogą się zmienić. Płatne na miejscu: ${PARMISTRZ_PRICE.first} zł za pierwsze parowanie jednej osoby, ${PARMISTRZ_PRICE.next} zł za każde kolejne wejście. Peelingi i inne zabiegi — według oferty parmistrza.`,
+  },
   { q: "Czy gorącą beczkę można zarezerwować osobno?", a: "Nie, beczka jest dodatkiem do rezerwacji bani — minimum 2 godziny." },
   {
     q: "Ile kosztuje wizyta?",

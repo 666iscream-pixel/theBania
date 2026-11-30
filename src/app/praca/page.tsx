@@ -24,7 +24,7 @@ export default function Praca() {
         >
           <h2 className="font-display text-3xl font-semibold">Aplikuj</h2>
           {sent ? (
-            <p className="mt-6 rounded-2xl bg-paper p-5">Dziękujemy! Zgłoszenie trafiło do skrzynki właściciela (demo).</p>
+            <p className="mt-6 rounded-2xl bg-paper p-5">Dziękujemy! Zgłoszenie z CV trafiło na e-mail właściciela (demo).</p>
           ) : (
             <div className="mt-6 space-y-4">
               <Field label="Imię i nazwisko" />
@@ -33,6 +33,11 @@ export default function Praca() {
               <label className="block text-sm font-medium">
                 O sobie
                 <textarea required rows={4} className="mt-1 w-full rounded-xl border border-line bg-paper px-3 py-2" />
+              </label>
+              <label className="block text-sm font-medium">
+                CV (opcjonalnie)
+                <input type="file" accept=".pdf,.doc,.docx" className="mt-1 block w-full text-sm file:mr-3 file:rounded-full file:border-0 file:bg-paper file:px-4 file:py-2 file:font-semibold" />
+                <span className="mt-1 block text-xs font-normal text-muted">PDF lub Word, do 5 MB</span>
               </label>
               <label className="flex gap-2 text-xs text-muted">
                 <input type="checkbox" required className="mt-0.5" />

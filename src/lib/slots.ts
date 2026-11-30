@@ -123,17 +123,28 @@ export function daySlots(o: SlotOptions): Slot[] {
   return slots;
 }
 
-export function dayOpen(date: string, now: Date) {
+// Horyzont rezerwacji ustawia właściciel w panelu (domyślnie 6 miesięcy).
+export function dayOpen(date: string, now: Date, maxDays: number = CONFIG.maxDaysAhead) {
   const diff = Math.round((fromKey(date).getTime() - fromKey(todayKey(now)).getTime()) / 86400000);
-  return diff >= 0 && diff <= CONFIG.maxDaysAhead;
+  return diff >= 0 && diff <= maxDays;
 }
 
 export type Alternatives = {
+  longer: { duration: number; starts: number[] }[]; // np. wolne tylko 20–24: na 2–3 h nie sprzedamy, na 4 h — tak
   shorter: { duration: number; starts: number[] }[];
   otherDays: { date: string; starts: number[] }[];
 };
 
-export function findAlternatives(o: SlotOptions, bookingsFor: (date: string) => Booking[]): Alternatives {
+export function findAlternatives(o: SlotOptions, bookingsFor: (date: string) => Booking[], maxDays?: number): Alternatives {
+  // Najbliższa dłuższa opcja tego samego dnia — gość od razu widzi, co jest wolne.
+  const longer: Alternatives["longer"] = [];
+  for (const d of [3, 4, 5, 6, 8].filter((x) => x > o.duration)) {
+    const starts = daySlots({ ...o, duration: d }).filter((s) => s.ok).map((s) => s.start);
+    if (starts.length) {
+      longer.push({ duration: d, starts });
+      break;
+    }
+  }
   const shorter: Alternatives["shorter"] = [];
   for (let d = o.duration - 1; d >= MIN && shorter.length < 2; d--) {
     const starts = daySlots({ ...o, duration: d }).filter((s) => s.ok).map((s) => s.start);
@@ -142,11 +153,11 @@ export function findAlternatives(o: SlotOptions, bookingsFor: (date: string) => 
   const otherDays: Alternatives["otherDays"] = [];
   for (let i = 1; i <= 21 && otherDays.length < 4; i++) {
     const date = addDays(o.date, i);
-    if (!dayOpen(date, o.now)) break;
+    if (!dayOpen(date, o.now, maxDays)) break;
     const starts = daySlots({ ...o, date, bookings: bookingsFor(date) }).filter((s) => s.ok).map((s) => s.start);
     if (starts.length) otherDays.push({ date, starts });
   }
-  return { shorter, otherDays };
+  return { longer, shorter, otherDays };
 }
 
 export const REASON_LABEL: Record<SlotReason, string> = {

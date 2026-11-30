@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { CONFIG } from "@/lib/config";
+import { horizonDays } from "@/lib/admin";
 import { addDays, todayKey } from "@/lib/dates";
 import { useDemo } from "@/lib/store";
 
@@ -11,7 +11,7 @@ const HOURS = [2, 3, 4, 5, 6, 8];
 // Mini-formularz na pierwszym ekranie: dzień + liczba godzin → od razu lista wolnych godzin w rezerwacji.
 export function HeroBooking() {
   const router = useRouter();
-  const { ready, now } = useDemo();
+  const { ready, now, admin } = useDemo();
   const today = ready ? todayKey(now) : "";
   const [date, setDate] = useState("");
   const [hours, setHours] = useState(3);
@@ -30,7 +30,7 @@ export function HeroBooking() {
           type="date"
           value={date || today}
           min={today || undefined}
-          max={today ? addDays(today, CONFIG.maxDaysAhead) : undefined}
+          max={today ? addDays(today, horizonDays(admin)) : undefined}
           onChange={(e) => setDate(e.target.value)}
           className="bg-transparent font-semibold outline-none"
           aria-label="Data wizyty"

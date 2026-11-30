@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { ADDONS, CONFIG, type Promo } from "@/lib/config";
-import { activePromo, isBlacklisted, normalizePhone } from "@/lib/admin";
+import { ADDONS, CONFIG, PARMISTRZ_PRICE, type Promo } from "@/lib/config";
+import { activePromo, fillTemplate, horizonDays, isBlacklisted, normalizePhone } from "@/lib/admin";
+import { extrasLong } from "@/lib/bookings";
 import { DAYS_SHORT, fmtDate, fmtDateShort, fmtHour, isHoliday, isWeekendRate, monthName, pad, todayKey, toKey } from "@/lib/dates";
 import { calcPrice, zl } from "@/lib/pricing";
 import { dayOpen, daySlots, findAlternatives, highSeasonFor, REASON_LABEL } from "@/lib/slots";
@@ -55,6 +56,7 @@ function Flow() {
   const [done, setDone] = useState(false);
 
   const today = todayKey(now);
+  const maxDays = horizonDays(admin);
   const slotOpts = { duration, now, season: settings.season, keepEvening: settings.keepEvening };
   const slots = useMemo(
     () => (date ? daySlots({ ...slotOpts, date, bookings: bookingsFor(date) }) : []),
@@ -63,13 +65,14 @@ function Flow() {
   );
   const okSlots = slots.filter((s) => s.ok);
   const alternatives = useMemo(
-    () => (date && okSlots.length === 0 ? findAlternatives({ ...slotOpts, date, bookings: bookingsFor(date) }, bookingsFor) : null),
+    () => (date && okSlots.length === 0 ? findAlternatives({ ...slotOpts, date, bookings: bookingsFor(date) }, bookingsFor, maxDays) : null),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [date, okSlots.length, duration, now, settings.season, settings.keepEvening, bookingsFor],
+    [date, okSlots.length, duration, now, settings.season, settings.keepEvening, bookingsFor, maxDays],
   );
 
   const price = date ? calcPrice({ date, hours: duration, tubHours, guests, addons, promo }, admin) : null;
   const addonPrice = (id: string, fallback: number | null) => (id in admin.addonPrices ? admin.addonPrices[id] : fallback);
+  const off = (id: string) => admin.addonsOff.includes(id);
   const masterLocked = (addons["witki-dab"] || 0) < 2; // TZ: parmistrz tylko przy min. 2 witkach dębowych
   const tubLabel = tubHours > 0 && tubStart !== null ? `${fmtHour(tubStart)}–${fmtHour(tubStart + tubHours)}` : "";
 
@@ -158,7 +161,7 @@ function Flow() {
 
   function confirm() {
     if (!date || start === null || !price) return;
-    const extras = ADDONS.filter((a) => addons[a.id]).map((a) => `${a.name} × ${addons[a.id]}`);
+    const extras = extrasLong({ addons });
     if (tubLabel) extras.unshift(`Gorąca beczka ${tubLabel}`);
     addBooking({
       id: `www-${date}-${start}`,
@@ -171,6 +174,7 @@ function Flow() {
       phone: form.phone,
       guests,
       tubHours,
+      addons,
       extras,
       total: price.total,
     });
@@ -180,11 +184,16 @@ function Flow() {
   }
 
   if (done && date && start !== null && price) {
-    const sms = admin.templates.confirm
-      .replace("{data}", fmtDateShort(date))
-      .replace("{godziny}", `${fmtHour(start)}–${fmtHour(start + duration)}`)
-      .replace("{mapa}", CONFIG.googleMaps)
-      .replace("{zadatek}", String(price.deposit));
+    const sms = fillTemplate(admin.templates.confirm, {
+      imie: form.name,
+      data: fmtDateShort(date),
+      godziny: `${fmtHour(start)}–${fmtHour(start + duration)}`,
+      zadatek: String(price.deposit),
+      na_miejscu: `${zl(price.rest + price.onSite)}${addons.parmistrz ? " + parowanie" : ""}`,
+      dodatki: [tubLabel && `beczka ${tubLabel}`, ...extrasLong({ addons })].filter(Boolean).join(", ") || "—",
+      mapa: CONFIG.googleMaps,
+    });
+    const staff = admin.recipients.filter((r) => r.events.includes("www")).map((r) => r.name);
     return (
       <div className="mx-auto max-w-2xl py-10 text-center">
         <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-moss text-3xl text-cream">✓</div>
@@ -195,6 +204,7 @@ function Flow() {
         <div className="mx-auto mt-8 max-w-md space-y-2 rounded-3xl bg-paper p-6 text-left text-sm ring-1 ring-line">
           <Row l="Zapłacono (zadatek)" r={zl(price.deposit)} />
           <Row l="Do zapłaty na miejscu" r={zl(price.rest + price.onSite)} />
+          {addons.parmistrz > 0 && <p className="text-xs text-muted">+ ceremonia z parmistrzem — rozliczana na miejscu</p>}
           {tubLabel && <Row l="Gorąca beczka" r={tubLabel} />}
           <div className="border-t border-line pt-3">
             <div className="font-semibold">{CONFIG.address}</div>
@@ -208,7 +218,8 @@ function Flow() {
           </div>
         </div>
         <p className="mt-6 text-sm text-muted">
-          Rezerwacja pojawiła się już w <Link href="/admin" className="font-semibold text-wood underline">panelu administratora</Link> (demo).
+          Rezerwacja pojawiła się już w <Link href="/admin" className="font-semibold text-wood underline">panelu administratora</Link>
+          {staff.length > 0 && <>, a SMS o nowej rezerwacji poszedł do: {staff.join(", ")}</>} (demo).
         </p>
         <button onClick={() => location.reload()} className="mt-8 rounded-full bg-ink px-6 py-3 font-semibold text-cream">
           Nowa rezerwacja
@@ -253,10 +264,11 @@ function Flow() {
                 <h2 className="text-lg font-semibold">Wybierz dzień</h2>
                 <Calendar
                   today={today}
+                  months={admin.horizonMonths}
                   selected={date}
                   onPick={pickDate}
                   availability={(d) => {
-                    if (!dayOpen(d, now)) return -1;
+                    if (!dayOpen(d, now, maxDays)) return -1;
                     // Czy w ogóle jest coś wolnego (od min. 2 h) — długość gość wybiera po kliknięciu w dzień
                     return daySlots({ ...slotOpts, duration: CONFIG.minHours, date: d, bookings: bookingsFor(d) }).filter((s) => s.ok).length;
                   }}
@@ -321,6 +333,24 @@ function Flow() {
                     alternatives && (
                       <div className="mt-6 rounded-2xl bg-peach/60 p-5">
                         <div className="font-semibold">W tym dniu nie ma wolnego terminu na {duration} h</div>
+                        {alternatives.longer.map((a) => (
+                          <div key={a.duration} className="mt-3">
+                            <div className="text-sm text-muted">
+                              Ten sam dzień — wolne {a.starts.map((h) => `${fmtHour(h)}–${fmtHour(h + a.duration)}`).slice(0, 2).join(", ")}, dostępne na {a.duration} h:
+                            </div>
+                            <div className="mt-2 flex flex-wrap gap-2">
+                              {a.starts.slice(0, 3).map((h) => (
+                                <button
+                                  key={h}
+                                  onClick={() => { setDuration(a.duration); pickStart(h); }}
+                                  className="rounded-xl bg-ember px-3 py-2 text-sm font-semibold text-cream"
+                                >
+                                  {a.duration} h · {fmtHour(h)}–{fmtHour(h + a.duration)}
+                                </button>
+                              ))}
+                            </div>
+                          </div>
+                        ))}
                         {alternatives.shorter.length > 0 && (
                           <div className="mt-3">
                             <div className="text-sm text-muted">Ten sam dzień, krócej:</div>
@@ -383,6 +413,9 @@ function Flow() {
                   <div className="flex-1">
                     <h2 className="text-lg font-semibold">Gorąca beczka</h2>
                     <p className="text-sm text-muted">40°C, 20 dysz do hydromasażu. {admin.tubPerHour} zł/h, minimum 2 h, od 3. godziny −50%.</p>
+                    {off("tub") ? (
+                      <p className="mt-3 text-sm font-semibold text-ember">Chwilowo niedostępna.</p>
+                    ) : (
                     <div className="mt-3 flex flex-wrap gap-2">
                       {[0, ...Array.from({ length: Math.max(0, duration - 1) }, (_, i) => i + 2)].map((h) => (
                         <button
@@ -394,6 +427,7 @@ function Flow() {
                         </button>
                       ))}
                     </div>
+                    )}
                     {tubHours > 0 && (
                       <div className="mt-4">
                         <p className="text-sm font-semibold">
@@ -421,23 +455,39 @@ function Flow() {
                 <div className="mt-4 divide-y divide-line">
                   {ADDONS.map((a) => {
                     const p = addonPrice(a.id, a.price);
-                    const locked = a.id === "parmistrz" && masterLocked;
+                    const master = a.id === "parmistrz";
+                    const paused = off(a.id) || (master && off("witki-dab"));
+                    const locked = paused || (master && masterLocked);
                     return (
                       <div key={a.id} className={`flex items-center justify-between gap-4 py-3 ${locked ? "opacity-60" : ""}`}>
                         <div>
                           <div className="font-medium">{a.name}</div>
                           <div className="text-sm text-muted">
-                            {p === null ? "cena do ustalenia" : `${p} zł / ${a.unit}`}
-                            {a.hint ? ` · ${a.hint.replace(" · cena do ustalenia", "")}` : ""}
+                            {master
+                              ? `Płatne na miejscu: ${PARMISTRZ_PRICE.first} zł / os., każde kolejne wejście ${PARMISTRZ_PRICE.next} zł`
+                              : `${p === null ? "cena do ustalenia" : `${p} zł / ${a.unit}`}${a.hint ? ` · ${a.hint}` : ""}`}
                           </div>
-                          {locked && <div className="mt-1 text-xs font-semibold text-ember">Dostępne po dodaniu min. 2 witek dębowych</div>}
+                          {master && !locked && (
+                            <div className="mt-1 text-xs text-muted">Wystarczy zaznaczyć, że chcecie parowania. Ile osób i ile wejść — ustalicie z parmistrzem na miejscu.</div>
+                          )}
+                          {paused ? (
+                            <div className="mt-1 text-xs font-semibold text-ember">Chwilowo niedostępne</div>
+                          ) : (
+                            locked && <div className="mt-1 text-xs font-semibold text-ember">Dostępne po dodaniu min. 2 witek dębowych</div>
+                          )}
                         </div>
-                        <Stepper
-                          value={addons[a.id] || 0}
-                          max={locked ? 0 : (a.max ?? (a.id === "parmistrz" ? guests : 10))}
-                          disabled={locked}
-                          onChange={(v) => changeAddon(a.id, v)}
-                        />
+                        {a.max === 1 ? (
+                          <button
+                            type="button"
+                            disabled={locked}
+                            onClick={() => changeAddon(a.id, addons[a.id] ? 0 : 1)}
+                            className={`shrink-0 rounded-full px-4 py-2 text-sm font-semibold ${addons[a.id] ? "bg-ink text-cream" : "bg-cream ring-1 ring-line"} ${locked ? "pointer-events-none" : ""}`}
+                          >
+                            {addons[a.id] ? "✓ Dodane" : "Dodaj"}
+                          </button>
+                        ) : (
+                          <Stepper value={addons[a.id] || 0} max={locked ? 0 : 10} disabled={locked} onChange={(v) => changeAddon(a.id, v)} />
+                        )}
                       </div>
                     );
                   })}
@@ -586,7 +636,7 @@ function Flow() {
           <div className="mt-4 rounded-[1.5rem] bg-paper p-5 ring-1 ring-line">
             <p className="font-display text-lg">Dobrze wiedzieć.</p>
             <ul className="mt-3 space-y-3 text-sm">
-              <Info icon="card" title={`Zadatek ${admin.deposit} zł`} text="Płatny online przy rezerwacji, bezzwrotny." />
+              <Info icon="card" title={`Zadatek ${admin.deposit} zł`} text="Płatny online przy rezerwacji. Bezzwrotny — przy zmianie terminu wpłacany ponownie." />
               <Info icon="home" title="Reszta na miejscu" text="Płacisz w dniu wizyty." />
               <Info
                 icon="help"
@@ -621,7 +671,7 @@ function Flow() {
   );
 }
 
-function Calendar({ today, selected, onPick, availability }: { today: string; selected: string | null; onPick: (d: string) => void; availability: (d: string) => number }) {
+function Calendar({ today, months, selected, onPick, availability }: { today: string; months: number; selected: string | null; onPick: (d: string) => void; availability: (d: string) => number }) {
   const t = new Date(`${today}T12:00:00`);
   const [offset, setOffset] = useState(0);
   const first = new Date(t.getFullYear(), t.getMonth() + offset, 1);
@@ -634,7 +684,7 @@ function Calendar({ today, selected, onPick, availability }: { today: string; se
       <div className="mb-3 flex items-center justify-between">
         <button disabled={offset === 0} onClick={() => setOffset(offset - 1)} className="rounded-full px-3 py-1 text-lg disabled:opacity-25" aria-label="Poprzedni miesiąc">←</button>
         <div className="font-semibold">{monthName(first.getFullYear(), first.getMonth())}</div>
-        <button disabled={offset >= 6} onClick={() => setOffset(offset + 1)} className="rounded-full px-3 py-1 text-lg disabled:opacity-25" aria-label="Następny miesiąc">→</button>
+        <button disabled={offset >= months} onClick={() => setOffset(offset + 1)} className="rounded-full px-3 py-1 text-lg disabled:opacity-25" aria-label="Następny miesiąc">→</button>
       </div>
       <div className="grid grid-cols-7 gap-1 text-center text-xs text-muted">
         {DAYS_SHORT.map((d) => <div key={d} className="py-1">{d}</div>)}

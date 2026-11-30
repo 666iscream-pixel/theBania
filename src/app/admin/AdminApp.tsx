@@ -2,44 +2,47 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { ADDONS, CONFIG } from "@/lib/config";
-import { activePromo, isBlacklisted, type AdminSettings } from "@/lib/admin";
+import { ADDONS, CONFIG, PARMISTRZ_PRICE } from "@/lib/config";
+import { activePromo, fillTemplate, isBlacklisted, NOTIFY_EVENTS, TEMPLATE_VARS, unknownVars, type AdminSettings, type NotifyEvent } from "@/lib/admin";
 import { addDays, DAYS_SHORT, fmtDate, fmtDateShort, fmtHour, fromKey, isWeekendRate, monthName, todayKey, toKey } from "@/lib/dates";
-import type { Booking } from "@/lib/bookings";
+import { extrasLong, extrasShort, type Booking } from "@/lib/bookings";
+import { PHOTOS, photoUrl } from "@/lib/gallery";
+import { asset } from "@/lib/asset";
+import { dueOnSite, zl } from "@/lib/pricing";
 import { daySlots } from "@/lib/slots";
 import { useDemo } from "@/lib/store";
 import { Logo } from "@/components/Logo";
 
 type Role = "super" | "manager";
-type View = "calendar" | "export" | "prices" | "services" | "promos" | "blacklist" | "templates" | "content" | "settings" | "users";
+type View = "calendar" | "export" | "prices" | "services" | "promos" | "blacklist" | "notify" | "templates" | "gallery" | "content" | "settings" | "users";
 type CalMode = "day" | "week" | "month";
 
 const MENU: { id: View; label: string; super?: boolean }[] = [
   { id: "calendar", label: "Kalendarz" },
-  { id: "export", label: "Eksport do Excela" },
+  { id: "export", label: "Raport i Excel" },
   { id: "prices", label: "Ceny i święta", super: true },
   { id: "services", label: "Usługi i dodatki", super: true },
   { id: "promos", label: "Kody promocyjne", super: true },
   { id: "blacklist", label: "Czarna lista", super: true },
+  { id: "notify", label: "Powiadomienia SMS", super: true },
   { id: "templates", label: "Szablony SMS i e-mail", super: true },
+  { id: "gallery", label: "Galeria zdjęć", super: true },
   { id: "content", label: "Treści strony", super: true },
-  { id: "settings", label: "Zadatek i płatności", super: true },
+  { id: "settings", label: "Rezerwacje i płatności", super: true },
   { id: "users", label: "Użytkownicy i role", super: true },
 ];
 
-// Statusy z TZ: potwierdzona / tymczasowo zablokowana / ręczna + blokada techniczna
-type Status = "confirmed" | "manual" | "pending" | "blocked";
+// Statusy: tymczasowa (czeka na zadatek) → potwierdzona po wpłacie. Źródło (☎ / 🌐) pokazujemy ikoną.
+type Status = "confirmed" | "pending" | "blocked";
 const STATUS: Record<Status, { label: string; cls: string }> = {
-  confirmed: { label: "Potwierdzona (online)", cls: "bg-moss text-cream" },
-  manual: { label: "Ręczna rezerwacja", cls: "bg-wood text-cream" },
-  pending: { label: "Tymczasowo zablokowana — czeka na zadatek", cls: "bg-amber-400 text-ink" },
+  pending: { label: "Tymczasowa — czeka na zadatek", cls: "bg-amber-400 text-ink" },
+  confirmed: { label: "Potwierdzona — zadatek opłacony", cls: "bg-moss text-cream" },
   blocked: { label: "Blokada techniczna", cls: "bg-neutral-400 text-ink" },
 };
 
 function statusOf(b: Booking): Status {
   if (b.status === "blocked") return "blocked";
-  if (b.status === "pending") return "pending";
-  return b.source === "phone" ? "manual" : "confirmed";
+  return b.status === "pending" ? "pending" : "confirmed";
 }
 
 const HOUR_PX = 44;
@@ -69,7 +72,7 @@ function AdminInner() {
 
   return (
     <div className="flex min-h-screen bg-[#f6efe7] text-ink">
-      <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col overflow-y-auto border-r border-line bg-paper p-5 md:flex">
+      <aside className="sticky top-0 hidden h-screen print:hidden w-64 shrink-0 flex-col overflow-y-auto border-r border-line bg-paper p-5 md:flex">
         <div className="flex items-center gap-3">
           <Logo size={48} />
           <div>
@@ -99,7 +102,7 @@ function AdminInner() {
       </aside>
 
       <main className="min-w-0 flex-1 p-4 sm:p-8">
-        <div className="mb-4 flex items-center gap-2 md:hidden">
+        <div className="mb-4 flex items-center gap-2 md:hidden print:hidden">
           <select value={current} onChange={(e) => setView(e.target.value as View)} className="flex-1 rounded-lg border border-line bg-paper px-3 py-2">
             {menu.map((m) => <option key={m.id} value={m.id}>{m.label}</option>)}
           </select>
@@ -114,7 +117,9 @@ function AdminInner() {
         {current === "services" && <ServicesView />}
         {current === "promos" && <PromosView />}
         {current === "blacklist" && <BlacklistView />}
+        {current === "notify" && <NotifyView />}
         {current === "templates" && <TemplatesView />}
+        {current === "gallery" && <GalleryView />}
         {current === "content" && <ContentView />}
         {current === "settings" && <SettingsView />}
         {current === "users" && <UsersView />}
@@ -210,6 +215,7 @@ function CalendarView({
           <span key={s.label} className="flex items-center gap-1.5"><span className={`h-3 w-3 rounded ${s.cls}`} />{s.label}</span>
         ))}
         <span className="flex items-center gap-1.5"><span className="hatch h-3 w-3 rounded ring-1 ring-line" />Sprzątanie</span>
+        <span className="text-muted">☎ telefoniczna · 🌐 online</span>
       </div>
 
       {mode === "month" ? (
@@ -253,16 +259,21 @@ function TimeGrid({ days, today, onSelect, onAdd }: { days: string[]; today: str
                 <div key={b.id}>
                   <button
                     onClick={() => onSelect(b)}
-                    className={`absolute inset-x-1 overflow-hidden rounded-lg p-1.5 text-left text-[11px] leading-tight shadow-sm ${STATUS[st].cls}`}
+                    className={`absolute inset-x-1 flex flex-col items-start justify-start overflow-hidden rounded-lg p-1.5 text-left text-[11px] leading-tight shadow-sm ${STATUS[st].cls}`}
                     style={{ top: (b.start - CONFIG.openHour) * HOUR_PX + 1, height: (b.end - b.start) * HOUR_PX - 2 }}
                   >
-                    <div className="font-semibold">{fmtHour(b.start)}–{fmtHour(b.end)}</div>
-                    <div className="truncate">{b.name}</div>
-                    {b.status !== "blocked" && (
-                      <div className="truncate opacity-80">
-                        {b.guests} os. · {b.source === "phone" ? "☎ ręczna" : "🌐 online"}
-                        {single && b.extras.length > 0 && ` · ${b.extras.join(", ")}`}
-                      </div>
+                    <div className="font-semibold">
+                      {fmtHour(b.start)}–{fmtHour(b.end)}
+                      {b.status !== "blocked" && <span className="font-normal"> · {b.guests} os. {b.source === "phone" ? "☎" : "🌐"}</span>}
+                    </div>
+                    {b.status === "blocked" ? (
+                      <div className="truncate">{b.name}</div>
+                    ) : (
+                      <>
+                        {extrasShort(b) && <div className="font-medium">{extrasShort(b)}</div>}
+                        {single && <div>Na miejscu: {zl(dueOnSite(b, admin).amount)}{b.addons?.parmistrz ? " + parowanie" : ""}</div>}
+                        <div className="truncate opacity-75">{b.name}</div>
+                      </>
                     )}
                   </button>
                   {b.end < CONFIG.closeHour && (
@@ -359,7 +370,13 @@ function BookingDrawer({ booking, canBan, onClose }: { booking: Booking; canBan:
           <Item k="Telefon" v={b.phone || "—"} />
           <Item k="Źródło" v={b.source === "phone" ? "Ręczna (wpisał menedżer)" : "Strona www"} />
           <Item k="Goście" v={String(b.guests)} />
-          <Item k="Dodatki" v={b.extras.length ? b.extras.join(", ") : "—"} />
+          <Item k="Dodatki" v={extrasShort(b) || "—"} />
+          {st !== "blocked" && (
+            <>
+              <Item k="Zadatek" v={b.status === "paid" ? "opłacony" : "nieopłacony"} />
+              <Item k="Do zapłaty na miejscu" v={`${zl(dueOnSite(b, admin).amount)}${b.addons?.parmistrz ? " + parowanie" : ""}`} />
+            </>
+          )}
         </dl>
         {msg && <div className="mt-5 rounded-xl bg-moss/15 p-3 text-sm text-moss">{msg}</div>}
 
@@ -394,7 +411,7 @@ function BookingDrawer({ booking, canBan, onClose }: { booking: Booking; canBan:
             {b.status === "pending" && (
               <>
                 <button onClick={() => setMsg(`SMS z linkiem do zadatku wysłany ponownie na ${b.phone} (demo).`)} className="rounded-xl bg-ink py-3 text-cream">Wyślij ponownie link do zadatku</button>
-                <button onClick={() => patch({ status: "paid" }, "Oznaczono: zadatek opłacony (gotówka/przelew).")} className="rounded-xl bg-moss py-3 text-cream">Oznacz zadatek jako opłacony</button>
+                <button onClick={() => patch({ status: "paid" }, "Zadatek opłacony — rezerwacja jest teraz potwierdzona (zielona).")} className="rounded-xl bg-moss py-3 text-cream">Zadatek opłacony → potwierdź</button>
               </>
             )}
             <button onClick={() => setMoving(true)} className="rounded-xl bg-cream py-3 ring-1 ring-line">Przenieś termin</button>
@@ -419,7 +436,19 @@ function BookingDrawer({ booking, canBan, onClose }: { booking: Booking; canBan:
 
 function AddModal({ initial, onClose }: { initial: { date: string; start: number }; onClose: () => void }) {
   const { addBooking, bookingsFor, now, settings, admin } = useDemo();
-  const [f, setF] = useState({ date: initial.date, start: initial.start, hours: 3, name: "", phone: "", guests: 4, sms: true, kind: "booking" as "booking" | "block" });
+  const [f, setF] = useState({
+    date: initial.date,
+    start: initial.start,
+    hours: 3,
+    name: "",
+    phone: "",
+    guests: 4,
+    sms: true,
+    kind: "booking" as "booking" | "block",
+    status: "pending" as "pending" | "paid",
+    tub: 0,
+    addons: {} as Record<string, number>,
+  });
   const [done, setDone] = useState("");
 
   const check = useMemo(() => {
@@ -432,32 +461,37 @@ function AddModal({ initial, onClose }: { initial: { date: string; start: number
   function save(e: React.FormEvent) {
     e.preventDefault();
     if (busy) return;
+    const block = f.kind === "block";
+    const addons = block ? {} : Object.fromEntries(Object.entries(f.addons).filter(([, q]) => q > 0));
     addBooking({
       id: `tel-${f.date}-${f.start}-${f.phone || "blok"}`,
       date: f.date,
       start: f.start,
       end: f.start + f.hours,
-      status: f.kind === "block" ? "blocked" : f.sms ? "pending" : "paid",
+      status: block ? "blocked" : f.status,
       source: "phone",
-      name: f.kind === "block" ? "Blokada techniczna" : f.name,
+      name: block ? "Blokada techniczna" : f.name,
       phone: f.phone,
       guests: f.guests,
-      tubHours: 0,
-      extras: [],
+      tubHours: block ? 0 : f.tub,
+      addons,
+      extras: extrasLong({ addons }),
       total: 0,
     });
     setDone(
-      f.kind === "block"
+      block
         ? "Termin zablokowany — nie będzie widoczny na stronie."
-        : f.sms
-          ? `Rezerwacja dodana. SMS z linkiem do zadatku ${admin.deposit} zł wysłany na ${f.phone}. Gość ma 1 h na płatność — potem przypomnienie, a bez odpowiedzi rezerwacja jest anulowana.`
-          : "Rezerwacja dodana jako opłacona (zadatek przyjęty na miejscu / przelewem).",
+        : f.status === "paid"
+          ? "Rezerwacja potwierdzona (zielona) — zadatek przyjęty."
+          : f.sms
+            ? `Rezerwacja tymczasowa (żółta). SMS z linkiem do zadatku ${admin.deposit} zł wysłany na ${f.phone}. Po wpłacie zmieni się na zieloną.`
+            : "Rezerwacja tymczasowa (żółta). Gdy wpłynie zadatek, otwórz ją w kalendarzu i kliknij „Zadatek opłacony”.",
     );
   }
 
   return (
     <div className="fixed inset-0 z-40 flex items-center justify-center bg-ink/40 p-4" onClick={onClose}>
-      <form onSubmit={save} onClick={(e) => e.stopPropagation()} className="w-full max-w-lg rounded-3xl bg-paper p-6 shadow-2xl">
+      <form onSubmit={save} onClick={(e) => e.stopPropagation()} className="max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-3xl bg-paper p-6 shadow-2xl">
         <div className="flex items-center justify-between">
           <h2 className="font-display text-3xl">Nowy wpis</h2>
           <button type="button" onClick={onClose} className="text-2xl text-muted" aria-label="Zamknij">✕</button>
@@ -511,10 +545,38 @@ function AddModal({ initial, onClose }: { initial: { date: string; start: number
                   </label>
                 </div>
                 {banned && <p className="rounded-lg bg-ember/10 p-2 font-semibold text-ember">Ten numer jest na czarnej liście.</p>}
-                <label className="flex items-center gap-2">
-                  <input type="checkbox" checked={f.sms} onChange={(e) => setF({ ...f, sms: e.target.checked })} />
-                  Wyślij gościowi SMS z linkiem do zadatku {admin.deposit} zł
-                </label>
+                <div>
+                  <div className="font-medium">Dodatki</div>
+                  <div className="mt-1 grid grid-cols-2 gap-2">
+                    <label className="block text-xs text-muted">Gorąca beczka
+                      <select value={f.tub} onChange={(e) => setF({ ...f, tub: Number(e.target.value) })} className="mt-1 w-full rounded-lg border border-line bg-cream px-2 py-1.5 text-sm text-ink">
+                        {[0, ...Array.from({ length: Math.max(0, f.hours - 1) }, (_, i) => i + 2)].map((h) => <option key={h} value={h}>{h ? `${h} h` : "bez beczki"}</option>)}
+                      </select>
+                    </label>
+                    {ADDONS.map((a) =>
+                      a.max === 1 ? (
+                        <label key={a.id} className="flex items-center gap-2 self-end py-1.5 text-sm">
+                          <input type="checkbox" checked={!!f.addons[a.id]} onChange={(e) => setF({ ...f, addons: { ...f.addons, [a.id]: e.target.checked ? 1 : 0 } })} />
+                          {a.name}
+                        </label>
+                      ) : (
+                        <label key={a.id} className="block text-xs text-muted">{a.name}
+                          <input type="number" min={0} max={10} value={f.addons[a.id] || 0} onChange={(e) => setF({ ...f, addons: { ...f.addons, [a.id]: Math.max(0, Number(e.target.value)) } })} className="mt-1 w-full rounded-lg border border-line bg-cream px-2 py-1.5 text-sm text-ink" />
+                        </label>
+                      ),
+                    )}
+                  </div>
+                </div>
+                <div className="grid grid-cols-2 gap-1 rounded-xl bg-cream p-1 text-xs font-semibold">
+                  <button type="button" onClick={() => setF({ ...f, status: "pending" })} className={`rounded-lg px-2 py-2 ${f.status === "pending" ? "bg-amber-400 text-ink" : ""}`}>Tymczasowa — czeka na zadatek</button>
+                  <button type="button" onClick={() => setF({ ...f, status: "paid" })} className={`rounded-lg px-2 py-2 ${f.status === "paid" ? "bg-moss text-cream" : ""}`}>Potwierdzona — zadatek opłacony</button>
+                </div>
+                {f.status === "pending" && (
+                  <label className="flex items-center gap-2">
+                    <input type="checkbox" checked={f.sms} onChange={(e) => setF({ ...f, sms: e.target.checked })} />
+                    Wyślij gościowi SMS z linkiem do zadatku {admin.deposit} zł
+                  </label>
+                )}
               </>
             )}
             <button disabled={busy} className="w-full rounded-xl bg-ember py-3 font-semibold text-white disabled:opacity-30">Zapisz</button>
@@ -609,37 +671,58 @@ function PricesView() {
 
 function ServicesView() {
   const { admin, setAdmin } = useDemo();
+  const on = (id: string) => !admin.addonsOff.includes(id);
+  const toggle = (id: string) => setAdmin({ addonsOff: on(id) ? [...admin.addonsOff, id] : admin.addonsOff.filter((x) => x !== id) });
   return (
-    <Page title="Usługi i dodatki" sub="Puste pole ceny = „cena do ustalenia”. W pełnej wersji także dodawanie nowych usług i reguł.">
+    <Page title="Usługi i dodatki" sub="Wstrzymana usługa jest na stronie oznaczona jako „chwilowo niedostępna” i nie da się jej wybrać. Wcześniejsze rezerwacje się nie zmieniają.">
       <div className="divide-y divide-line rounded-2xl bg-paper ring-1 ring-line">
+        <div className="flex flex-wrap items-center justify-between gap-3 p-4">
+          <div className={on("tub") ? "" : "opacity-60"}>
+            <div className="font-semibold">Gorąca beczka</div>
+            <div className="text-xs text-muted">Minimum 2 h · cena w „Ceny i święta”</div>
+          </div>
+          <Toggle on={on("tub")} onChange={() => toggle("tub")} />
+        </div>
         {ADDONS.map((a) => (
           <div key={a.id} className="flex flex-wrap items-center justify-between gap-3 p-4">
-            <div>
+            <div className={`min-w-48 flex-1 ${on(a.id) ? "" : "opacity-60"}`}>
               <div className="font-semibold">{a.name}</div>
               <div className="text-xs text-muted">
-                {a.id === "parmistrz" ? "Wymaga min. 2 witek dębowych w zamówieniu" : a.id === "grill" ? "Maks. 1 na rezerwację" : `Za ${a.unit}`}
+                {a.id === "parmistrz"
+                  ? `Wymaga min. 2 witek dębowych · płatne na miejscu: ${PARMISTRZ_PRICE.first} zł / os., kolejne wejście ${PARMISTRZ_PRICE.next} zł`
+                  : a.max === 1 ? "Maks. 1 na rezerwację" : `Za ${a.unit}`}
               </div>
             </div>
-            <div className="w-40">
-              <NumField
-                label=""
-                value={a.id in admin.addonPrices ? admin.addonPrices[a.id] : a.price}
-                suffix="zł"
-                onChange={(v) => setAdmin({ addonPrices: { ...admin.addonPrices, [a.id]: v } })}
-              />
-            </div>
+            {a.id !== "parmistrz" && (
+              <div className="w-32">
+                <NumField
+                  label=""
+                  value={a.id in admin.addonPrices ? admin.addonPrices[a.id] : a.price}
+                  suffix="zł"
+                  onChange={(v) => setAdmin({ addonPrices: { ...admin.addonPrices, [a.id]: v } })}
+                />
+              </div>
+            )}
+            <Toggle on={on(a.id)} onChange={() => toggle(a.id)} />
           </div>
         ))}
-        <div className="flex items-center justify-between p-4 text-sm">
-          <div>
-            <div className="font-semibold">Gorąca beczka</div>
-            <div className="text-xs text-muted">Minimum 2 h, wybór godzin w ramach rezerwacji</div>
-          </div>
-          <span className="text-muted">Cena w „Ceny i święta”</span>
-        </div>
       </div>
+      {!on("witki-dab") && on("parmistrz") && <p className="mt-3 text-sm text-ember">Witki dębowe są wstrzymane — ceremonii z parmistrzem też nie da się teraz wybrać.</p>}
       <Saved />
     </Page>
+  );
+}
+
+function Toggle({ on, onChange }: { on: boolean; onChange: () => void }) {
+  return (
+    <button
+      onClick={onChange}
+      aria-pressed={on}
+      className={`flex w-32 items-center justify-center gap-2 rounded-full px-3 py-2 text-xs font-semibold ${on ? "bg-moss/15 text-moss" : "bg-ember/10 text-ember"}`}
+    >
+      <span className={`h-2 w-2 rounded-full ${on ? "bg-moss" : "bg-ember"}`} />
+      {on ? "Dostępna" : "Wstrzymana"}
+    </button>
   );
 }
 
@@ -647,13 +730,18 @@ function PromosView() {
   const { admin, setAdmin } = useDemo();
   const [code, setCode] = useState("");
   const [percent, setPercent] = useState(10);
+  const [fresh, setFresh] = useState("");
+  const [copied, setCopied] = useState(false);
   const active = admin.promos.filter((p) => activePromo(admin, p.code));
 
+  // Nowy kod idzie na górę listy i pokazujemy go w ramce do skopiowania.
   function add(c: string, pct: number) {
     const clean = c.trim().toUpperCase();
     if (!clean || admin.promos.some((p) => p.code === clean)) return;
-    setAdmin({ promos: [...admin.promos, { code: clean, percent: pct, label: pct === 100 ? "Bon podarunkowy (jednorazowy)" : `−${pct}% na całą rezerwację` }] });
+    setAdmin({ promos: [{ code: clean, percent: pct, label: pct === 100 ? "Bon podarunkowy — cała rezerwacja gratis (jednorazowy)" : `−${pct}% na całą rezerwację` }, ...admin.promos] });
     setCode("");
+    setFresh(clean);
+    setCopied(false);
   }
 
   return (
@@ -673,9 +761,23 @@ function PromosView() {
           onClick={() => add(`BON-${Math.random().toString(36).slice(2, 6).toUpperCase()}`, 100)}
           className="rounded-xl px-4 py-2.5 font-semibold ring-1 ring-line"
         >
-          Wygeneruj bon 100%
+          Wygeneruj bon podarunkowy
         </button>
+        <p className="w-full text-xs text-muted">Bon podarunkowy = losowy kod na całą rezerwację za darmo (100%), np. na prezent lub konkurs. Działa raz.</p>
       </div>
+      {fresh && (
+        <div className="mt-3 flex flex-wrap items-center gap-3 rounded-2xl bg-moss/15 p-4 text-sm text-moss">
+          <span>Nowy kod:</span>
+          <span className="font-mono text-lg font-bold text-ink">{fresh}</span>
+          <button
+            onClick={() => { navigator.clipboard?.writeText(fresh); setCopied(true); }}
+            className="rounded-lg bg-paper px-3 py-1.5 font-semibold text-ink ring-1 ring-line"
+          >
+            {copied ? "✓ Skopiowano" : "Kopiuj"}
+          </button>
+          <span className="text-muted">Przekaż go gościowi — wpisze go w rezerwacji online.</span>
+        </div>
+      )}
 
       <h2 className="mt-8 font-display text-2xl">Aktywne ({active.length})</h2>
       <div className="mt-3 divide-y divide-line rounded-2xl bg-paper ring-1 ring-line">
@@ -683,7 +785,7 @@ function PromosView() {
         {active.map((p) => (
           <div key={p.code} className="flex items-center justify-between p-4">
             <div>
-              <div className="font-mono font-semibold">{p.code}</div>
+              <div className={`font-mono font-semibold ${p.code === fresh ? "text-moss" : ""}`}>{p.code}</div>
               <div className="text-sm text-muted">{p.label}</div>
             </div>
             <button onClick={() => setAdmin({ promos: admin.promos.filter((x) => x.code !== p.code) })} className="text-sm text-muted hover:text-ember">Usuń</button>
@@ -749,21 +851,177 @@ function TemplatesView() {
     { key: "reminder", label: "Przypomnienie 24 h przed wizytą" },
   ];
   return (
-    <Page title="Szablony SMS i e-mail" sub="Zmienne: {data}, {godziny}, {zadatek}, {mapa}, {link}. W pełnej wersji — w 3 językach (PL / RU / EN).">
-      <div className="space-y-5">
-        {rows.map((r) => (
-          <label key={r.key} className="block text-sm font-medium">
-            {r.label}
-            <textarea
-              rows={3}
-              value={admin.templates[r.key]}
-              onChange={(e) => setAdmin({ templates: { ...admin.templates, [r.key]: e.target.value } })}
-              className="mt-1 w-full rounded-xl border border-line bg-paper px-3 py-2.5"
-            />
-          </label>
+    <Page title="Szablony SMS i e-mail" sub="Słowa w {nawiasach} system wstawia sam z danych rezerwacji. Resztę tekstu możesz dowolnie zmieniać. W pełnej wersji — w 3 językach (PL / RU / EN).">
+      <div className="mb-6 grid gap-x-6 gap-y-1 rounded-2xl bg-paper p-4 text-xs ring-1 ring-line sm:grid-cols-2">
+        {Object.entries(TEMPLATE_VARS).map(([k, v]) => (
+          <div key={k}><span className="font-mono font-semibold">{`{${k}}`}</span> <span className="text-muted">— {v}</span></div>
         ))}
       </div>
+      <div className="space-y-5">
+        {rows.map((r) => {
+          const t = admin.templates[r.key];
+          const bad = unknownVars(t);
+          const n = smsCount(t);
+          return (
+            <label key={r.key} className="block text-sm font-medium">
+              {r.label}
+              <textarea
+                rows={3}
+                value={t}
+                onChange={(e) => setAdmin({ templates: { ...admin.templates, [r.key]: e.target.value } })}
+                className={`mt-1 w-full rounded-xl border bg-paper px-3 py-2.5 ${bad.length ? "border-ember" : "border-line"}`}
+              />
+              {bad.length > 0 && (
+                <span className="mt-1 block text-xs font-semibold text-ember">
+                  Nie rozpoznano: {bad.map((k) => `{${k}}`).join(", ")} — sprawdź pisownię. Gość zobaczyłby ten tekst dosłownie.
+                </span>
+              )}
+              <span className="mt-1 block text-xs font-normal text-muted">
+                Ok. {n.chars} znaków · {n.parts} {n.parts === 1 ? "SMS" : "SMS-y"}{n.unicode ? " (polskie znaki: 70 znaków na SMS)" : ""}
+              </span>
+            </label>
+          );
+        })}
+      </div>
       <p className="mt-3 text-xs text-moss">✓ Szablon potwierdzenia widać na stronie „Dziękujemy” po rezerwacji (demo).</p>
+    </Page>
+  );
+}
+
+// Długość SMS po wstawieniu przykładowych danych. Polskie znaki → kodowanie Unicode: 70 znaków zamiast 160.
+function smsCount(t: string) {
+  const text = fillTemplate(t, {
+    imie: "Anna", data: "12 gru", godziny: "17:00–20:00", zadatek: "200", na_miejscu: "450 zł + parowanie",
+    dodatki: "beczka 2 h, Witki dębowe × 2", mapa: CONFIG.googleMaps, link: "https://thebania.pl/z/AB12CD",
+  });
+  const unicode = /[^\x00-\x7F]/.test(text);
+  const one = unicode ? 70 : 160;
+  const many = unicode ? 67 : 153;
+  return { chars: text.length, unicode, parts: text.length <= one ? 1 : Math.ceil(text.length / many) };
+}
+
+function NotifyView() {
+  const { admin, setAdmin } = useDemo();
+  const [name, setName] = useState("");
+  const [phone, setPhone] = useState("");
+  const list = admin.recipients;
+  const update = (id: string, events: NotifyEvent[]) => setAdmin({ recipients: list.map((r) => (r.id === id ? { ...r, events } : r)) });
+  return (
+    <Page title="Powiadomienia SMS" sub="Komu system wysyła SMS o rezerwacjach. Każdy odbiorca to osobny SMS (ok. 0,16 zł za wiadomość).">
+      <div className="space-y-3">
+        {list.length === 0 && <p className="rounded-2xl bg-paper p-4 text-sm text-muted ring-1 ring-line">Nikt nie dostaje powiadomień.</p>}
+        {list.map((r) => (
+          <div key={r.id} className="rounded-2xl bg-paper p-4 ring-1 ring-line">
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <div className="font-semibold">{r.name}</div>
+                <div className="text-sm text-muted">{r.phone}</div>
+              </div>
+              <button onClick={() => setAdmin({ recipients: list.filter((x) => x.id !== r.id) })} className="text-sm text-muted hover:text-ember">Usuń</button>
+            </div>
+            <div className="mt-3 flex flex-wrap gap-2">
+              {NOTIFY_EVENTS.map((e) => {
+                const on = r.events.includes(e.id);
+                return (
+                  <button
+                    key={e.id}
+                    onClick={() => update(r.id, on ? r.events.filter((x) => x !== e.id) : [...r.events, e.id])}
+                    className={`rounded-full px-3 py-1.5 text-xs font-semibold ${on ? "bg-ink text-cream" : "bg-cream text-muted ring-1 ring-line"}`}
+                  >
+                    {on ? "✓ " : ""}{e.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        ))}
+      </div>
+      <div className="mt-4 grid gap-2 rounded-2xl bg-paper p-4 ring-1 ring-line sm:grid-cols-[1fr_1fr_auto] sm:items-end">
+        <TextField label="Kto" value={name} onChange={setName} placeholder="np. Administrator" />
+        <TextField label="Telefon" value={phone} onChange={setPhone} placeholder="+48 600 000 000" />
+        <button
+          disabled={!name.trim() || phone.replace(/\D/g, "").length < 9}
+          onClick={() => {
+            setAdmin({ recipients: [...list, { id: `r${Date.now()}`, name: name.trim(), phone: phone.trim(), events: ["www", "phone", "cancel", "move"] }] });
+            setName("");
+            setPhone("");
+          }}
+          className="rounded-xl bg-ink px-4 py-2.5 font-semibold text-cream disabled:opacity-30"
+        >
+          + Dodaj
+        </button>
+      </div>
+
+      <h2 className="mt-10 font-display text-2xl">Formularze na stronie</h2>
+      <p className="mt-1 text-sm text-muted">Na ten adres przychodzą wiadomości z „Kontakt” i zgłoszenia z „Praca” (z CV w załączniku).</p>
+      <div className="mt-3 max-w-sm">
+        <TextField label="E-mail" value={admin.formsEmail} onChange={(v) => setAdmin({ formsEmail: v })} placeholder="kontakt@thebania.pl" />
+      </div>
+      <Saved />
+    </Page>
+  );
+}
+
+// Zmniejszamy zdjęcie w przeglądarce, żeby demo zmieściło je w pamięci (w pełnej wersji robi to serwer).
+async function shrink(file: File) {
+  const url = URL.createObjectURL(file);
+  const img = new Image();
+  img.src = url;
+  await img.decode();
+  const k = Math.min(1, 1400 / Math.max(img.width, img.height));
+  const c = document.createElement("canvas");
+  c.width = Math.round(img.width * k);
+  c.height = Math.round(img.height * k);
+  c.getContext("2d")!.drawImage(img, 0, 0, c.width, c.height);
+  URL.revokeObjectURL(url);
+  return c.toDataURL("image/jpeg", 0.8);
+}
+
+function GalleryView() {
+  const { admin, setAdmin } = useDemo();
+  const list = admin.gallery;
+  const move = (i: number, d: number) => {
+    const next = [...list];
+    [next[i], next[i + d]] = [next[i + d], next[i]];
+    setAdmin({ gallery: next });
+  };
+  async function upload(files: FileList | null) {
+    if (!files?.length) return;
+    const added = await Promise.all([...files].map(async (f) => ({ src: await shrink(f), alt: f.name.replace(/\.[^.]+$/, "") })));
+    setAdmin({ gallery: [...added, ...list] });
+  }
+  return (
+    <Page title="Galeria zdjęć" sub="Zdjęcia na stronie „Galeria”. Nowe trafiają na początek, kolejność zmienisz strzałkami. Opis zdjęcia czytają Google i czytniki ekranu.">
+      <div className="flex flex-wrap items-center gap-3">
+        <label className="cursor-pointer rounded-xl bg-ink px-4 py-2.5 text-sm font-semibold text-cream">
+          + Dodaj zdjęcia
+          <input type="file" accept="image/*" multiple className="hidden" onChange={(e) => { upload(e.target.files); e.target.value = ""; }} />
+        </label>
+        <Link href="/galeria" target="_blank" className="text-sm font-semibold underline">Zobacz galerię →</Link>
+        <button onClick={() => setAdmin({ gallery: PHOTOS })} className="ml-auto text-xs text-muted hover:text-ink">Przywróć zdjęcia domyślne</button>
+      </div>
+      <div className="mt-5 grid gap-3 sm:grid-cols-2">
+        {list.map((p, i) => (
+          <div key={`${i}-${p.src.slice(-24)}`} className="flex gap-3 rounded-2xl bg-paper p-3 ring-1 ring-line">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={photoUrl(p.src, asset)} alt="" className="h-20 w-20 shrink-0 rounded-xl object-cover" />
+            <div className="min-w-0 flex-1">
+              <input
+                value={p.alt}
+                placeholder="Opis zdjęcia"
+                onChange={(e) => setAdmin({ gallery: list.map((x, j) => (j === i ? { ...x, alt: e.target.value } : x)) })}
+                className="w-full rounded-lg border border-line bg-cream px-2 py-1.5 text-sm"
+              />
+              <div className="mt-2 flex items-center gap-1 text-sm">
+                <button disabled={i === 0} onClick={() => move(i, -1)} className="h-8 w-8 rounded-lg ring-1 ring-line disabled:opacity-25" aria-label="Wyżej">↑</button>
+                <button disabled={i === list.length - 1} onClick={() => move(i, 1)} className="h-8 w-8 rounded-lg ring-1 ring-line disabled:opacity-25" aria-label="Niżej">↓</button>
+                <button onClick={() => setAdmin({ gallery: list.filter((_, j) => j !== i) })} className="ml-auto text-muted hover:text-ember">Usuń</button>
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+      <p className="mt-4 text-xs text-muted">W demo nowe zdjęcia zapisują się tylko w tej przeglądarce. W pełnej wersji trafiają na serwer i są automatycznie zmniejszane.</p>
     </Page>
   );
 }
@@ -794,10 +1052,17 @@ function SettingsView() {
   const { admin, setAdmin } = useDemo();
   const bank = admin.bank;
   return (
-    <Page title="Zadatek i płatności">
-      <div className="max-w-xs">
+    <Page title="Rezerwacje i płatności">
+      <div className="grid max-w-xl gap-4 sm:grid-cols-2">
+        <label className="block text-sm font-medium">
+          Rezerwacje online do przodu
+          <select value={admin.horizonMonths} onChange={(e) => setAdmin({ horizonMonths: Number(e.target.value) })} className="mt-1 block w-full rounded-xl border border-line bg-paper px-3 py-2.5">
+            {[1, 2, 3, 4, 5, 6, 9, 12].map((m) => <option key={m} value={m}>{m} {m === 1 ? "miesiąc" : m < 5 ? "miesiące" : "miesięcy"}</option>)}
+          </select>
+        </label>
         <NumField label="Kwota zadatku" value={admin.deposit} suffix="zł" onChange={(v) => setAdmin({ deposit: v ?? 0 })} />
       </div>
+      <p className="mt-2 text-xs text-muted">Dalsze terminy są w kalendarzu na stronie wyszarzone. Pojedyncze dni zamkniesz blokadą techniczną w kalendarzu.</p>
       <Saved />
 
       <h2 className="mt-10 font-display text-2xl">Dane do wypłat i faktur</h2>
@@ -837,23 +1102,87 @@ function UsersView() {
 }
 
 function ExportView({ from }: { from: string }) {
-  const { bookingsFor } = useDemo();
+  const { bookingsFor, admin } = useDemo();
+  const [day, setDay] = useState(from);
+  const [days, setDays] = useState(1);
+  const list = Array.from({ length: days }, (_, i) => addDays(day, i)).flatMap((d) =>
+    bookingsFor(d).filter((b) => b.status !== "blocked").sort((a, b) => a.start - b.start),
+  );
+  const due = (b: Booking) => {
+    const d = dueOnSite(b, admin);
+    return `${zl(d.amount)}${d.parmistrz ? " + parowanie" : ""}`;
+  };
+
   function download() {
-    const rows = [["Data", "Od", "Do", "Godzin", "Gość", "Telefon", "Goście", "Źródło", "Status", "Dodatki"]];
-    for (let i = 0; i < 31; i++) {
-      const d = addDays(from, i);
-      for (const b of bookingsFor(d)) rows.push([d, fmtHour(b.start), fmtHour(b.end), String(b.end - b.start), b.name, b.phone, String(b.guests), b.source, STATUS[statusOf(b)].label, b.extras.join(", ")]);
+    const rows = [["Data", "Przyjazd", "Do", "Goście", "Dodatki", "Do zapłaty na miejscu", "Zadatek", "Gość", "Telefon", "Źródło"]];
+    for (const b of list) {
+      rows.push([b.date, fmtHour(b.start), fmtHour(b.end), String(b.guests), extrasShort(b), due(b), b.status === "paid" ? "opłacony" : "nieopłacony", b.name, b.phone, b.source === "phone" ? "telefon" : "online"]);
     }
-    const csv = "﻿" + rows.map((r) => r.map((c) => `"${c.replace(/"/g, '""')}"`).join(";")).join("\n");
+    const csv = "\uFEFF" + rows.map((r) => r.map((c) => `"${c.replace(/"/g, '""')}"`).join(";")).join("\n");
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
-    a.download = `bania-rezerwacje-${from}.csv`;
+    a.download = `bania-raport-${day}.csv`;
     a.click();
   }
+
   return (
-    <Page title="Eksport do Excela" sub="Rezerwacje z wybranego okresu w formacie, który otworzysz w Excelu. Kolumny dopasujemy do Waszego obecnego pliku.">
-      <button onClick={download} className="rounded-xl bg-ink px-5 py-3 font-semibold text-cream">Pobierz 31 dni od {fmtDateShort(from)}</button>
-    </Page>
+    <div className="max-w-5xl">
+      <div className="print:hidden">
+        <h1 className="font-display text-4xl">Raport i Excel</h1>
+        <p className="mt-1 text-sm text-muted">Raport dla zmiany: kiedy przychodzą goście, ile płacą na miejscu i co przygotować. Wydrukuj albo pobierz do Excela.</p>
+        <div className="mt-5 flex flex-wrap items-end gap-2">
+          <label className="block text-sm font-medium">Od
+            <input type="date" value={day} onChange={(e) => setDay(e.target.value)} className="mt-1 block rounded-xl border border-line bg-paper px-3 py-2" />
+          </label>
+          <label className="block text-sm font-medium">Okres
+            <select value={days} onChange={(e) => setDays(Number(e.target.value))} className="mt-1 block rounded-xl border border-line bg-paper px-3 py-2">
+              <option value={1}>1 dzień</option>
+              <option value={7}>7 dni</option>
+              <option value={31}>31 dni</option>
+            </select>
+          </label>
+          <button onClick={() => window.print()} className="rounded-xl bg-ink px-4 py-2.5 font-semibold text-cream">Drukuj</button>
+          <button onClick={download} className="rounded-xl px-4 py-2.5 font-semibold ring-1 ring-line">Pobierz do Excela</button>
+        </div>
+      </div>
+
+      <h2 className="mt-8 font-display text-2xl first-letter:uppercase">
+        {days === 1 ? fmtDate(day) : `${fmtDateShort(day)} – ${fmtDateShort(addDays(day, days - 1))}`}
+      </h2>
+      {list.length === 0 ? (
+        <p className="mt-3 text-sm text-muted">Brak rezerwacji w tym okresie.</p>
+      ) : (
+        <div className="mt-3 overflow-x-auto rounded-2xl bg-paper ring-1 ring-line print:ring-0">
+          <table className="w-full text-left text-sm">
+            <thead className="border-b border-line text-xs text-muted">
+              <tr>
+                {days > 1 && <th className="p-3">Data</th>}
+                <th className="p-3">Godziny</th>
+                <th className="p-3">Goście</th>
+                <th className="p-3">Dodatki — przygotować</th>
+                <th className="p-3">Na miejscu</th>
+                <th className="p-3">Gość</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-line">
+              {list.map((b) => (
+                <tr key={b.id} className="align-top">
+                  {days > 1 && <td className="whitespace-nowrap p-3">{fmtDateShort(b.date)}</td>}
+                  <td className="whitespace-nowrap p-3 font-semibold">{fmtHour(b.start)}–{fmtHour(b.end)}</td>
+                  <td className="p-3">{b.guests}</td>
+                  <td className="p-3">{extrasShort(b) || "—"}</td>
+                  <td className="whitespace-nowrap p-3 font-semibold">
+                    {due(b)}
+                    {b.status !== "paid" && <div className="text-xs font-normal text-ember">zadatek nieopłacony</div>}
+                  </td>
+                  <td className="p-3">{b.name}<div className="text-xs text-muted">{b.phone}</div></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
   );
 }
 

@@ -29,7 +29,8 @@ type Store = {
 };
 
 const Ctx = createContext<Store | null>(null);
-const KEY = "bania-demo-v1";
+// v2: nowe szablony SMS (bezzwrotny zadatek) i nowe ustawienia — stare dane demo w przeglądarce nie nadpiszą zmian.
+const KEY = "bania-demo-v2";
 
 type Persisted = { settings: DemoSettings; added: Booking[]; patched: Record<string, Partial<Booking>>; removed: string[]; admin?: Partial<AdminSettings> };
 

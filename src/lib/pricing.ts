@@ -1,6 +1,7 @@
 import { ADDONS, CONFIG, type Promo } from "./config";
 import { ADMIN_DEFAULTS, type AdminSettings } from "./admin";
 import { isHoliday, isWeekendRate } from "./dates";
+import type { Booking } from "./bookings";
 
 export type PriceInput = {
   date: string;
@@ -54,7 +55,7 @@ export function calcPrice(p: PriceInput, s: PriceSettings = ADMIN_DEFAULTS): Pri
   for (const a of ADDONS) {
     const q = p.addons[a.id] || 0;
     const price = a.id in s.addonPrices ? s.addonPrices[a.id] : a.price;
-    if (q > 0) lines.push({ label: `${a.name} × ${q}`, detail: price === null ? "cena do ustalenia na miejscu" : undefined, amount: (price ?? 0) * q });
+    if (q > 0) lines.push({ label: a.max === 1 ? a.name : `${a.name} × ${q}`, detail: price === null ? "płatne na miejscu" : undefined, amount: (price ?? 0) * q });
   }
   const subtotal = lines.reduce((a, l) => a + l.amount, 0);
   const discount = p.promo ? Math.round((subtotal * p.promo.percent) / 100) : 0;
@@ -65,4 +66,13 @@ export function calcPrice(p: PriceInput, s: PriceSettings = ADMIN_DEFAULTS): Pri
   return { lines, subtotal, discount, total, onSite, deposit, rest: total - deposit, rate };
 }
 
-export const zl = (n: number) => `${n.toLocaleString("pl-PL")} zł`;
+// Ile gość dopłaca na miejscu — do kalendarza i raportu dla zmiany.
+// Zadatek odliczamy tylko, gdy jest opłacony. Parowanie rozlicza parmistrz osobno.
+export function dueOnSite(b: Booking, s: PriceSettings = ADMIN_DEFAULTS) {
+  const p = calcPrice({ date: b.date, hours: b.end - b.start, tubHours: b.tubHours, guests: b.guests, addons: b.addons || {} }, s);
+  const total = b.total || p.total;
+  const paid = b.status === "paid" ? Math.min(s.deposit, total) : 0;
+  return { amount: total - paid + p.onSite, depositPaid: paid > 0, parmistrz: !!b.addons?.parmistrz };
+}
+
+export const zl =(n: number) => `${n.toLocaleString("pl-PL")} zł`;

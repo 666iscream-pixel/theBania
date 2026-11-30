@@ -1,4 +1,16 @@
 import { ADDONS, BLACKLIST, CONFIG, HOLIDAYS, PROMOS, type Promo } from "./config";
+import { PHOTOS, type Photo } from "./gallery";
+
+// Zdarzenia, o których obsługa dostaje SMS.
+export type NotifyEvent = "www" | "phone" | "paid" | "cancel" | "move";
+export const NOTIFY_EVENTS: { id: NotifyEvent; label: string }[] = [
+  { id: "www", label: "Nowa rezerwacja online" },
+  { id: "phone", label: "Nowa rezerwacja telefoniczna" },
+  { id: "paid", label: "Zadatek opłacony" },
+  { id: "cancel", label: "Anulowanie" },
+  { id: "move", label: "Zmiana terminu" },
+];
+export type Recipient = { id: string; name: string; phone: string; events: NotifyEvent[] };
 
 // Ustawienia, które właściciel zmienia w panelu. W demo trzymane w przeglądarce, w pełnej wersji — w bazie.
 export type AdminSettings = {
@@ -8,11 +20,16 @@ export type AdminSettings = {
   tubPerHour: number;
   holidays: string[];
   addonPrices: Record<string, number | null>;
+  addonsOff: string[]; // usługi wstrzymane (np. brak witek do dostawy); "tub" = gorąca beczka
+  horizonMonths: number; // na ile miesięcy do przodu można rezerwować
   promos: Promo[];
   usedPromos: { code: string; date: string }[];
   blacklist: { value: string; note: string }[];
   bank: { owner: string; iban: string; bank: string; nip: string };
   templates: { confirm: string; reminder: string; depositLink: string };
+  recipients: Recipient[];
+  formsEmail: string;
+  gallery: Photo[];
   cms: { about: string; careers: string; rules: string };
   pin: string;
 };
@@ -24,6 +41,8 @@ export const ADMIN_DEFAULTS: AdminSettings = {
   tubPerHour: CONFIG.prices.tubPerHour,
   holidays: [...HOLIDAYS].sort(),
   addonPrices: Object.fromEntries(ADDONS.map((a) => [a.id, a.price])),
+  addonsOff: [],
+  horizonMonths: 6,
   promos: PROMOS,
   usedPromos: [],
   blacklist: [
@@ -32,10 +51,13 @@ export const ADMIN_DEFAULTS: AdminSettings = {
   ],
   bank: { owner: "", iban: "", bank: "", nip: "" },
   templates: {
-    confirm: "The Bania: rezerwacja potwierdzona — {data}, {godziny}. Rakietowa 21, Wrocław. Dojazd: {mapa}. Zadatek {zadatek} zł otrzymany.",
+    confirm: "The Bania: rezerwacja potwierdzona — {data}, {godziny}. Na miejscu: {na_miejscu}. Zadatek {zadatek} zł otrzymany (bezzwrotny). Rakietowa 21, dojazd: {mapa}",
     reminder: "The Bania: przypominamy o jutrzejszej wizycie — {data}, {godziny}. Do zobaczenia! Dojazd: {mapa}",
-    depositLink: "The Bania: aby potwierdzić rezerwację {data}, {godziny}, wpłać zadatek {zadatek} zł: {link}. Masz 1 godzinę.",
+    depositLink: "The Bania: aby potwierdzić rezerwację {data}, {godziny}, wpłać zadatek {zadatek} zł: {link}. Masz 1 godzinę. Zadatek jest bezzwrotny.",
   },
+  recipients: [{ id: "owner", name: "Właściciel", phone: CONFIG.phone, events: ["www", "phone", "paid", "cancel", "move"] }],
+  formsEmail: "",
+  gallery: PHOTOS,
   cms: {
     about: "Prawdziwa bania opalana drewnem we Wrocławiu. Wynajmujecie cały obiekt: łaźnię, gorącą beczkę, strefę relaksu i ogród.",
     careers: "Szukamy parmistrza / parmistrzyni. Elastyczny grafik, przyuczymy.",
@@ -43,6 +65,29 @@ export const ADMIN_DEFAULTS: AdminSettings = {
   },
   pin: "1234",
 };
+
+export const horizonDays = (s: Pick<AdminSettings, "horizonMonths">) => Math.round(s.horizonMonths * 30.5);
+
+// Zmienne w szablonach SMS / e-mail — system wstawia je sam.
+export const TEMPLATE_VARS: Record<string, string> = {
+  imie: "imię gościa",
+  data: "data wizyty",
+  godziny: "godziny, np. 17:00–20:00",
+  zadatek: "kwota zadatku",
+  na_miejscu: "do zapłaty na miejscu (+ parowanie, jeśli wybrane)",
+  dodatki: "wybrane dodatki",
+  mapa: "link do Google Maps",
+  link: "link do płatności (tylko rezerwacja telefoniczna)",
+};
+
+export function fillTemplate(t: string, vars: Record<string, string>) {
+  return t.replace(/\{(\w+)\}/g, (m, k: string) => (k in vars ? vars[k] : m));
+}
+
+// Literówki w zmiennych, np. {Data} albo {godzina} — system ich nie rozpozna.
+export function unknownVars(t: string) {
+  return [...t.matchAll(/\{([^{}]*)\}/g)].map((m) => m[1]).filter((k) => !(k in TEMPLATE_VARS));
+}
 
 export function normalizePhone(v: string) {
   return v.replace(/\D/g, "").replace(/^48(?=\d{9}$)/, "");

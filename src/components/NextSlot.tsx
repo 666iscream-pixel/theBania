@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { horizonDays } from "@/lib/admin";
 import { addDays, fmtDate, fmtHour, todayKey } from "@/lib/dates";
 import { dayOpen, daySlots } from "@/lib/slots";
 import { useDemo } from "@/lib/store";
@@ -9,7 +10,7 @@ const DURATION = 3;
 
 // Najbliższy wolny termin (3 h) — konkretna godzina motywuje bardziej niż ogólne „zarezerwuj”.
 export function NextSlot() {
-  const { ready, now, bookingsFor, settings } = useDemo();
+  const { ready, now, bookingsFor, settings, admin } = useDemo();
 
   const next = ready ? findNext() : null;
 
@@ -17,7 +18,7 @@ export function NextSlot() {
     const today = todayKey(now);
     for (let i = 0; i < 30; i++) {
       const date = addDays(today, i);
-      if (!dayOpen(date, now)) break;
+      if (!dayOpen(date, now, horizonDays(admin))) break;
       const slot = daySlots({ date, duration: DURATION, bookings: bookingsFor(date), now, season: settings.season, keepEvening: settings.keepEvening }).find((s) => s.ok);
       if (slot) return { date, slot, i };
     }

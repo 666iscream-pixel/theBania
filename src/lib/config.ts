@@ -11,7 +11,7 @@ export const CONFIG = {
   leadWarmHours: 1.5, // tego dnia była już rezerwacja — piec rozgrzany
   highSeasonMonths: [9, 10, 11, 12, 1, 2, 3],
   keepEvening: { hours: 3, maxLoad: 0.3 },
-  maxDaysAhead: 183,
+  maxDaysAhead: 183, // domyślnie 6 miesięcy — właściciel zmienia w panelu
   deposit: 200,
   holdMinutes: 5,
   baseGuests: 6,
@@ -47,16 +47,19 @@ export type Addon = {
   unit: string;
   hint?: string;
   max?: number;
+  short: string; // skrót do kalendarza i raportu dla zmiany
 };
 
-// Ceny z cennika na Instagramie (Oferta). Parmistrz — cena do ustalenia z właścicielem.
+// Ceny z cennika na Instagramie (Oferta).
+// Parmistrz: gość tylko zaznacza, że chce parowania — liczbę osób i wejść ustala się na miejscu (90 zł / os., kolejne wejście 40 zł).
 export const ADDONS: Addon[] = [
-  { id: "witki-brzoza", name: "Witki brzozowe", price: 50, unit: "szt." },
-  { id: "witki-dab", name: "Witki dębowe", price: 50, unit: "szt." },
-  { id: "witki-eukaliptus", name: "Witki eukaliptusowe", price: 50, unit: "szt." },
-  { id: "grill", name: "Rozpalenie grilla + węgiel", price: 40, unit: "usł.", hint: "Grill sam w sobie jest bezpłatny", max: 1 },
-  { id: "parmistrz", name: "Ceremonia z parmistrzem", price: null, unit: "os.", hint: "Sesja dla 1 gościa · cena do ustalenia" },
+  { id: "witki-brzoza", name: "Witki brzozowe", price: 50, unit: "szt.", short: "brzoza" },
+  { id: "witki-dab", name: "Witki dębowe", price: 50, unit: "szt.", short: "dąb" },
+  { id: "witki-eukaliptus", name: "Witki eukaliptusowe", price: 50, unit: "szt.", short: "eukaliptus" },
+  { id: "grill", name: "Rozpalenie grilla + węgiel", price: 40, unit: "usł.", hint: "Grill sam w sobie jest bezpłatny", max: 1, short: "grill" },
+  { id: "parmistrz", name: "Ceremonia z parmistrzem", price: null, unit: "rez.", max: 1, short: "parowanie" },
 ];
+export const PARMISTRZ_PRICE = { first: 90, next: 40 };
 
 export const INCLUDED = ["Czapeczki saunowe", "Rękawiczki dla witków", "Kapcie", "Herbata oraz kawa", "Miód", "Owoce", "Zimna beczka"];
 export const BRING = ["Ręcznik", "Napoje", "Jedzenie", "Strój kąpielowy*"];

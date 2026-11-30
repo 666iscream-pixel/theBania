@@ -1,3 +1,4 @@
+import { ADDONS } from "./config";
 import { addDays, fromKey, isHighSeason, todayKey } from "./dates";
 
 export type BookingStatus = "paid" | "pending" | "blocked";
@@ -13,6 +14,7 @@ export type Booking = {
   phone: string;
   guests: number;
   tubHours: number;
+  addons?: Record<string, number>; // id dodatku → ilość
   extras: string[];
   total: number;
 };
@@ -80,15 +82,35 @@ export function mockBookingsFor(key: string, today = todayKey()): Booking[] {
       name: blocked ? "Blokada terminu" : name,
       phone: blocked ? "" : `+48 ${600 + Math.floor(r() * 99)} ${100 + Math.floor(r() * 899)} ${100 + Math.floor(r() * 899)}`,
       guests,
-      tubHours: r() < 0.5 ? 2 : 0,
-      extras: r() < 0.5 ? ["Witki dębowe"] : [],
+      tubHours: r() < 0.5 && !blocked ? 2 : 0,
+      extras: [],
       total: 0,
     });
+    const last = out[out.length - 1];
+    if (r() < 0.5 && !blocked) {
+      last.addons = i % 2 ? { "witki-dab": 2, parmistrz: 1 } : { "witki-dab": 2, grill: 1 };
+      last.extras = extrasLong(last);
+    }
   });
   // Dane demo mają wyglądać jak prawdziwe po działaniu reguł: sam wieczór przy pustym dniu nie powstałby online.
   const fixed = out.length === 1 && out[0].end > 21 ? [] : out;
   cache.set(cacheKey, fixed);
   return fixed;
+}
+
+// Pełne nazwy dodatków — karta rezerwacji, SMS.
+export function extrasLong(b: Pick<Booking, "addons">) {
+  return ADDONS.filter((a) => b.addons?.[a.id]).map((a) => (a.max === 1 ? a.name : `${a.name} × ${b.addons![a.id]}`));
+}
+
+// Skrót dla zmiany: „beczka 2 h · 2× dąb · grill” — widać bez otwierania rezerwacji.
+export function extrasShort(b: Pick<Booking, "addons" | "tubHours">) {
+  const out = b.tubHours ? [`beczka ${b.tubHours} h`] : [];
+  for (const a of ADDONS) {
+    const q = b.addons?.[a.id];
+    if (q) out.push(a.max === 1 ? a.short : `${q}× ${a.short}`);
+  }
+  return out.join(" · ");
 }
 
 export function rangeKeys(from: string, days: number) {
