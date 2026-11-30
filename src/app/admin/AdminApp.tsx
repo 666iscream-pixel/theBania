@@ -22,7 +22,7 @@ const MENU: { id: View; label: string; super?: boolean }[] = [
   { id: "export", label: "Raport i Excel" },
   { id: "prices", label: "Ceny i święta", super: true },
   { id: "services", label: "Usługi i dodatki", super: true },
-  { id: "promos", label: "Kody promocyjne", super: true },
+  { id: "promos", label: "Bony podarunkowe", super: true },
   { id: "blacklist", label: "Czarna lista", super: true },
   { id: "notify", label: "Powiadomienia SMS", super: true },
   { id: "templates", label: "Szablony SMS i e-mail", super: true },
@@ -733,42 +733,32 @@ function Toggle({ on, onChange }: { on: boolean; onChange: () => void }) {
 
 function PromosView() {
   const { admin, setAdmin } = useDemo();
-  const [code, setCode] = useState("");
-  const [percent, setPercent] = useState(10);
+  const [percent, setPercent] = useState(100);
   const [fresh, setFresh] = useState("");
   const [copied, setCopied] = useState(false);
   const active = admin.promos.filter((p) => activePromo(admin, p.code));
 
-  // Nowy kod idzie na górę listy i pokazujemy go w ramce do skopiowania.
-  function add(c: string, pct: number) {
-    const clean = c.trim().toUpperCase();
-    if (!clean || admin.promos.some((p) => p.code === clean)) return;
-    setAdmin({ promos: [{ code: clean, percent: pct, label: pct === 100 ? "Bon podarunkowy — cała rezerwacja gratis (jednorazowy)" : `−${pct}% na całą rezerwację` }, ...admin.promos] });
-    setCode("");
-    setFresh(clean);
+  // Kod losujemy sami (bez literówek i powtórek). Nowy idzie na górę listy, w ramce do skopiowania.
+  function generate() {
+    let code = "";
+    do code = `BON-${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
+    while (admin.promos.some((p) => p.code === code));
+    setAdmin({ promos: [{ code, percent, label: percent === 100 ? "Bon podarunkowy — cała rezerwacja gratis" : `Bon podarunkowy — −${percent}% na całą rezerwację` }, ...admin.promos] });
+    setFresh(code);
     setCopied(false);
   }
 
   return (
-    <Page title="Kody promocyjne" sub="Każdy kod działa jeden raz. Po udanej rezerwacji znika z listy aktywnych.">
+    <Page title="Bony podarunkowe" sub="Każdy bon działa jeden raz. Po udanej rezerwacji znika z listy aktywnych.">
       <div className="flex flex-wrap items-end gap-2 rounded-2xl bg-paper p-4 ring-1 ring-line">
-        <div className="min-w-40 flex-1">
-          <TextField label="Kod" value={code} onChange={setCode} placeholder="np. ZIMA15" />
-        </div>
         <label className="block text-sm font-medium">
           Zniżka
           <select value={percent} onChange={(e) => setPercent(Number(e.target.value))} className="mt-1 block rounded-xl border border-line bg-paper px-3 py-2.5">
-            {[5, 10, 15, 20, 25, 50, 100].map((p) => <option key={p} value={p}>{p === 100 ? "100% (bon)" : `${p}%`}</option>)}
+            {[5, 10, 15, 20, 25, 30, 50, 100].map((p) => <option key={p} value={p}>{p === 100 ? "100% — cała rezerwacja gratis" : `${p}%`}</option>)}
           </select>
         </label>
-        <button onClick={() => add(code, percent)} className="rounded-xl bg-ink px-4 py-2.5 font-semibold text-cream">Dodaj</button>
-        <button
-          onClick={() => add(`BON-${Math.random().toString(36).slice(2, 6).toUpperCase()}`, 100)}
-          className="rounded-xl px-4 py-2.5 font-semibold ring-1 ring-line"
-        >
-          Wygeneruj bon podarunkowy
-        </button>
-        <p className="w-full text-xs text-muted">Bon podarunkowy = losowy kod na całą rezerwację za darmo (100%), np. na prezent lub konkurs. Działa raz.</p>
+        <button onClick={generate} className="rounded-xl bg-ink px-4 py-2.5 font-semibold text-cream">Wygeneruj bon podarunkowy</button>
+        <p className="w-full text-xs text-muted">Wybierz zniżkę i wygeneruj kod — np. na prezent, konkurs albo przeprosiny. Gość wpisuje go przy rezerwacji online. Potrzebujesz kilku? Wygeneruj kilka.</p>
       </div>
       {fresh && (
         <div className="mt-3 flex flex-wrap items-center gap-3 rounded-2xl bg-moss/15 p-4 text-sm text-moss">
