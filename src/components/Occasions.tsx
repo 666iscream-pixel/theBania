@@ -15,7 +15,7 @@ export function Occasions({ items }: { items: Occasion[] }) {
           // eslint-disable-next-line @next/next/no-img-element
           <img
             key={o.img}
-            src={asset(`/img/${o.img}.jpg`)}
+            src={asset(`/img/${o.img}.webp`)}
             alt={o.title}
             loading="lazy"
             className={`absolute inset-0 h-full w-full object-cover transition duration-700 ${i === active ? "scale-100 opacity-100" : "scale-105 opacity-0"}`}

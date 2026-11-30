@@ -34,7 +34,7 @@ export function Gallery({ photos: initial }: { photos: Photo[] }) {
         {photos.map((p, i) => (
           <button key={p.src} onClick={() => setOpen(i)} className="group mb-3 block w-full overflow-hidden rounded-[1.5rem] lg:mb-4" aria-label={`Powiększ: ${p.alt}`}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={photoUrl(p.src, asset)} alt={p.alt} loading="lazy" className="w-full transition duration-500 group-hover:scale-105" />
+            <img src={photoUrl(p.src, asset, true)} alt={p.alt} loading="lazy" className="w-full transition duration-500 group-hover:scale-105" />
           </button>
         ))}
       </div>

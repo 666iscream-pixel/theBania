@@ -969,7 +969,7 @@ async function shrink(file: File) {
   c.height = Math.round(img.height * k);
   c.getContext("2d")!.drawImage(img, 0, 0, c.width, c.height);
   URL.revokeObjectURL(url);
-  return c.toDataURL("image/jpeg", 0.8);
+  return c.toDataURL("image/webp", 0.8);
 }
 
 function GalleryView() {
@@ -982,11 +982,11 @@ function GalleryView() {
   };
   async function upload(files: FileList | null) {
     if (!files?.length) return;
-    const added = await Promise.all([...files].map(async (f) => ({ src: await shrink(f), alt: f.name.replace(/\.[^.]+$/, "") })));
+    const added = await Promise.all([...files].map(async (f) => ({ src: await shrink(f), alt: "The Bania Wrocław" })));
     setAdmin({ gallery: [...added, ...list] });
   }
   return (
-    <Page title="Galeria zdjęć" sub="Zdjęcia na stronie „Galeria”. Nowe trafiają na początek, kolejność zmienisz strzałkami. Opis zdjęcia czytają Google i czytniki ekranu.">
+    <Page title="Galeria zdjęć" sub="Zdjęcia na stronie „Galeria”. Nowe trafiają na początek, kolejność zmienisz strzałkami.">
       <div className="flex flex-wrap items-center gap-3">
         <label className="cursor-pointer rounded-xl bg-ink px-4 py-2.5 text-sm font-semibold text-cream">
           + Dodaj zdjęcia
@@ -995,23 +995,15 @@ function GalleryView() {
         <Link href="/galeria" target="_blank" className="text-sm font-semibold underline">Zobacz galerię →</Link>
         <button onClick={() => setAdmin({ gallery: PHOTOS })} className="ml-auto text-xs text-muted hover:text-ink">Przywróć zdjęcia domyślne</button>
       </div>
-      <div className="mt-5 grid gap-3 sm:grid-cols-2">
+      <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
         {list.map((p, i) => (
-          <div key={`${i}-${p.src.slice(-24)}`} className="flex gap-3 rounded-2xl bg-paper p-3 ring-1 ring-line">
+          <div key={`${i}-${p.src.slice(-24)}`} className="rounded-2xl bg-paper p-2 ring-1 ring-line">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={photoUrl(p.src, asset)} alt="" className="h-20 w-20 shrink-0 rounded-xl object-cover" />
-            <div className="min-w-0 flex-1">
-              <input
-                value={p.alt}
-                placeholder="Opis zdjęcia"
-                onChange={(e) => setAdmin({ gallery: list.map((x, j) => (j === i ? { ...x, alt: e.target.value } : x)) })}
-                className="w-full rounded-lg border border-line bg-cream px-2 py-1.5 text-sm"
-              />
-              <div className="mt-2 flex items-center gap-1 text-sm">
-                <button disabled={i === 0} onClick={() => move(i, -1)} className="h-8 w-8 rounded-lg ring-1 ring-line disabled:opacity-25" aria-label="Wyżej">↑</button>
-                <button disabled={i === list.length - 1} onClick={() => move(i, 1)} className="h-8 w-8 rounded-lg ring-1 ring-line disabled:opacity-25" aria-label="Niżej">↓</button>
-                <button onClick={() => setAdmin({ gallery: list.filter((_, j) => j !== i) })} className="ml-auto text-muted hover:text-ember">Usuń</button>
-              </div>
+            <img src={photoUrl(p.src, asset, true)} alt="" className="aspect-square w-full rounded-xl object-cover" />
+            <div className="mt-2 flex items-center gap-1 text-sm">
+              <button disabled={i === 0} onClick={() => move(i, -1)} className="h-8 w-8 rounded-lg ring-1 ring-line disabled:opacity-25" aria-label="Wcześniej">←</button>
+              <button disabled={i === list.length - 1} onClick={() => move(i, 1)} className="h-8 w-8 rounded-lg ring-1 ring-line disabled:opacity-25" aria-label="Dalej">→</button>
+              <button onClick={() => setAdmin({ gallery: list.filter((_, j) => j !== i) })} className="ml-auto px-1 text-muted hover:text-ember">Usuń</button>
             </div>
           </div>
         ))}

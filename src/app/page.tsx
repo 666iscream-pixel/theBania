@@ -73,7 +73,7 @@ export default function Home() {
             <div className="relative order-1 lg:order-2 lg:min-h-0">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
-                src={asset("/img/witki-back.jpg")}
+                src={asset("/img/witki-back.webp")}
                 alt="Ceremonia z witkami dębowymi w The Bania"
                 fetchPriority="high"
                 className="aspect-[16/10] w-full rounded-[2rem] object-cover shadow-xl sm:aspect-[16/9] lg:absolute lg:inset-0 lg:aspect-auto lg:h-full lg:rounded-[2.5rem]"
@@ -128,7 +128,7 @@ export default function Home() {
             </div>
             <div className="relative min-h-[320px] overflow-hidden rounded-[2.5rem] lg:min-h-0">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={asset("/img/witki-towel.jpg")} alt="Gość z witkami przed wejściem do łaźni" loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
+              <img src={asset("/img/witki-towel.webp")} alt="Gość z witkami przed wejściem do łaźni" loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
             </div>
           </div>
         </section>
@@ -143,7 +143,7 @@ export default function Home() {
                 <article key={v.title} className="flex flex-col overflow-hidden rounded-[2rem] bg-paper">
                   <div className="relative aspect-[4/3] overflow-hidden">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={asset(`/img/${v.img}.jpg`)} alt="" loading="lazy" className="h-full w-full object-cover" />
+                    <img src={asset(`/img/s/${v.img}.webp`)} alt="" loading="lazy" className="h-full w-full object-cover" />
                   </div>
                   <div className="flex-1 p-6">
                     <h3 className="font-display text-2xl">{v.title}</h3>
@@ -188,7 +188,7 @@ export default function Home() {
             </div>
             <div className="relative min-h-[320px] overflow-hidden rounded-[2rem] lg:min-h-0">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={asset("/img/relax.jpg")} alt="Odpoczynek w strefie relaksu po bani" loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
+              <img src={asset("/img/relax.webp")} alt="Odpoczynek w strefie relaksu po bani" loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
             </div>
           </div>
         </section>
@@ -200,7 +200,7 @@ export default function Home() {
             {GALLERY.map((g, i) => (
               <Link key={g.src} href="/galeria" className={`group overflow-hidden rounded-[1.75rem] ${i === 0 ? "col-span-2 row-span-2" : ""}`}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={asset(`/img/${g.src}.jpg`)} alt={g.alt} loading="lazy" className="h-full w-full object-cover transition duration-500 group-hover:scale-105" />
+                <img src={asset(`/img/s/${g.src}.webp`)} alt={g.alt} loading="lazy" className="h-full w-full object-cover transition duration-500 group-hover:scale-105" />
               </Link>
             ))}
           </div>

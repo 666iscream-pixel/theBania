@@ -1,4 +1,4 @@
-// Zdjęcia galerii. `src` = nazwa pliku z /img (bez .jpg) albo pełny adres / data URL wgrany w panelu.
+// Zdjęcia galerii. `src` = nazwa pliku z /img (bez .webp) albo pełny adres / data URL wgrany w panelu.
 export type Photo = { src: string; alt: string };
 
 export const PHOTOS: Photo[] = [
@@ -31,4 +31,6 @@ export const PHOTOS: Photo[] = [
   { src: "cold-barrel", alt: "Zimna beczka" },
 ];
 
-export const photoUrl = (src: string, asset: (p: string) => string) => (src.startsWith("data:") || src.includes("/") ? src : asset(`/img/${src}.jpg`));
+// small = miniatura 640 px (siatka, karty); pełny rozmiar tylko w podglądzie.
+export const photoUrl = (src: string, asset: (p: string) => string, small = false) =>
+  src.startsWith("data:") || src.includes("/") ? src : asset(`/img/${small ? "s/" : ""}${src}.webp`);
