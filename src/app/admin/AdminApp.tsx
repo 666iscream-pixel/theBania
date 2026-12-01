@@ -1108,7 +1108,7 @@ function GalleryView() {
   }
 
   return (
-    <Page title="Galeria" sub="Zdjęcia i filmy na stronie „Galeria”. Nowe trafiają na początek. Kolejność zmienisz, przeciągając kafelek, albo przyciskami „na początek / na koniec”.">
+    <Page title="Galeria" sub="Zdjęcia i filmy na stronie „Galeria”. Nowe trafiają na początek. Kolejność zmienisz, przeciągając kafelek, albo przyciskami ⇤ (na początek) i ⇥ (na koniec).">
       <div className="flex flex-wrap items-center gap-3">
         <label className="cursor-pointer rounded-xl bg-ink px-4 py-2.5 text-sm font-semibold text-cream">
           + Dodaj zdjęcia lub wideo
@@ -1137,8 +1137,8 @@ function GalleryView() {
               <span className="absolute right-2 top-2 rounded-full bg-paper/90 px-2 py-0.5 text-xs font-semibold">{i + 1}</span>
             </div>
             <div className="mt-2 flex items-center gap-1 text-xs">
-              <button disabled={i === 0} onClick={() => moveTo(i, 0)} className="rounded-lg px-2 py-1.5 ring-1 ring-line disabled:opacity-25" title="Przenieś na początek">⇤ Początek</button>
-              <button disabled={i === list.length - 1} onClick={() => moveTo(i, list.length - 1)} className="rounded-lg px-2 py-1.5 ring-1 ring-line disabled:opacity-25" title="Przenieś na koniec">Koniec ⇥</button>
+              <button disabled={i === 0} onClick={() => moveTo(i, 0)} className="h-8 w-9 rounded-lg ring-1 ring-line disabled:opacity-25" title="Przenieś na początek" aria-label="Przenieś na początek">⇤</button>
+              <button disabled={i === list.length - 1} onClick={() => moveTo(i, list.length - 1)} className="h-8 w-9 rounded-lg ring-1 ring-line disabled:opacity-25" title="Przenieś na koniec" aria-label="Przenieś na koniec">⇥</button>
               <button onClick={() => remove(i)} className="ml-auto px-1 text-muted hover:text-ember">Usuń</button>
             </div>
           </div>
