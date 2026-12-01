@@ -1198,18 +1198,12 @@ function SettingsView() {
         <TextField label="Bank" value={bank.bank} onChange={(v) => setAdmin({ bank: { ...bank, bank: v } })} placeholder="np. mBank" />
       </div>
 
-      <h2 className="mt-10 font-display text-2xl">Dostęp do panelu</h2>
-      <p className="mt-1 text-sm text-muted">PIN menedżera otwiera panel (kalendarz i raport). PIN właściciela odblokowuje ustawienia, ceny i bony. Od 4 do 6 cyfr.</p>
-      <div className="mt-3 grid max-w-md gap-4 sm:grid-cols-2">
-        <TextField label="PIN menedżera" value={admin.managerPin} onChange={(v) => setAdmin({ managerPin: v.replace(/\D/g, "").slice(0, 6) })} />
-        <TextField label="PIN właściciela" value={admin.pin} onChange={(v) => setAdmin({ pin: v.replace(/\D/g, "").slice(0, 6) })} />
-      </div>
-      {(admin.managerPin.length < 4 || admin.pin.length < 4) && <p className="mt-2 text-sm text-ember">PIN musi mieć co najmniej 4 cyfry.</p>}
     </Page>
   );
 }
 
 function UsersView() {
+  const { admin, setAdmin } = useDemo();
   return (
     <Page title="Użytkownicy i role">
       <div className="divide-y divide-line rounded-2xl bg-paper ring-1 ring-line">
@@ -1222,7 +1216,13 @@ function UsersView() {
           <p className="text-sm text-muted">Kalendarz i raport: podgląd, rezerwacje ręczne, edycja, przeniesienie, anulowanie, blokady techniczne. Wchodzi PIN-em menedżera.</p>
         </div>
       </div>
-      <p className="mt-3 text-sm text-muted">PIN-y zmienisz w „Rezerwacje i płatności” → „Dostęp do panelu”.</p>
+      <h2 className="mt-10 font-display text-2xl">PIN-y</h2>
+      <p className="mt-1 text-sm text-muted">PIN menedżera otwiera panel (kalendarz i raport). PIN właściciela odblokowuje ustawienia, ceny i bony. Od 4 do 6 cyfr.</p>
+      <div className="mt-3 grid max-w-md gap-4 sm:grid-cols-2">
+        <TextField label="PIN menedżera" value={admin.managerPin} onChange={(v) => setAdmin({ managerPin: v.replace(/\D/g, "").slice(0, 6) })} />
+        <TextField label="PIN właściciela" value={admin.pin} onChange={(v) => setAdmin({ pin: v.replace(/\D/g, "").slice(0, 6) })} />
+      </div>
+      {(admin.managerPin.length < 4 || admin.pin.length < 4) && <p className="mt-2 text-sm text-ember">PIN musi mieć co najmniej 4 cyfry.</p>}
     </Page>
   );
 }
