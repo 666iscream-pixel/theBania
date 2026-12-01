@@ -68,3 +68,16 @@ body {
   outline-offset: 3px;
   border-radius: 8px;
 }
+
+/* Tailwind v4 nie daje przyciskom kursora „rączki” — przywracamy go na wszystkim, co klikalne. */
+@layer base {
+  button:not(:disabled),
+  [role="button"],
+  [role="switch"],
+  summary,
+  select,
+  label:has(> input[type="file"]),
+  label:has(> input[type="checkbox"]) {
+    cursor: pointer;
+  }
+}
