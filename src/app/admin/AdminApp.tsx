@@ -13,6 +13,8 @@ import { dueOnSite, zl } from "@/lib/pricing";
 import { daySlots } from "@/lib/slots";
 import { useDemo } from "@/lib/store";
 import { Logo } from "@/components/Logo";
+import { CMS_FIELDS, cmsDefault } from "@/lib/content";
+import { LANGS, lp, type Lang } from "@/lib/i18n";
 
 type Role = "super" | "manager";
 type View = "calendar" | "export" | "prices" | "services" | "promos" | "blacklist" | "notify" | "templates" | "gallery" | "content" | "settings" | "users";
@@ -1152,22 +1154,57 @@ function GalleryView() {
 
 function ContentView() {
   const { admin, setAdmin } = useDemo();
-  const [page, setPage] = useState<keyof AdminSettings["cms"]>("about");
-  const names = { about: "O nas", careers: "Praca", rules: "Regulamin" } as const;
+  const [page, setPage] = useState<"about" | "careers" | "rules">("about");
+  const [lang, setLang] = useState<Lang>("pl");
+  const pages = { about: "O nas", careers: "Praca", rules: "Regulamin i FAQ" } as const;
+  const links = { about: "/#o-nas", careers: "/praca", rules: "/regulamin" } as const;
+  const set = (id: string, v: string | null) => {
+    const next = { ...admin.cms };
+    if (v === null) delete next[id];
+    else next[id] = v;
+    setAdmin({ cms: next });
+  };
   return (
-    <Page title="Treści strony" sub="Edycja tekstów stron bez programisty. W pełnej wersji: edytor z nagłówkami, zdjęciami i wersjami PL / RU / EN.">
-      <div className="flex gap-1 rounded-xl bg-paper p-1 text-sm font-semibold ring-1 ring-line">
-        {(Object.keys(names) as (keyof typeof names)[]).map((k) => (
-          <button key={k} onClick={() => setPage(k)} className={`flex-1 rounded-lg py-2 ${page === k ? "bg-ink text-cream" : ""}`}>{names[k]}</button>
-        ))}
+    <Page title="Treści strony" sub="Zmiany od razu pojawiają się na stronie. Każdy język edytujesz osobno.">
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="flex gap-1 rounded-xl bg-paper p-1 text-sm font-semibold ring-1 ring-line">
+          {(Object.keys(pages) as (keyof typeof pages)[]).map((k) => (
+            <button key={k} onClick={() => setPage(k)} className={`rounded-lg px-3 py-2 ${page === k ? "bg-ink text-cream" : ""}`}>{pages[k]}</button>
+          ))}
+        </div>
+        <div className="flex gap-1 rounded-xl bg-paper p-1 text-sm font-semibold ring-1 ring-line">
+          {LANGS.map((l) => (
+            <button key={l} onClick={() => setLang(l)} className={`rounded-lg px-3 py-2 ${lang === l ? "bg-ink text-cream" : ""}`}>{l.toUpperCase()}</button>
+          ))}
+        </div>
+        <Link href={lp(lang, links[page])} target="_blank" className="ml-auto text-sm font-semibold underline">Zobacz na stronie →</Link>
       </div>
-      <textarea
-        rows={10}
-        value={admin.cms[page]}
-        onChange={(e) => setAdmin({ cms: { ...admin.cms, [page]: e.target.value } })}
-        className="mt-4 w-full rounded-xl border border-line bg-paper px-3 py-2.5 text-sm"
-      />
-      <p className="mt-2 text-xs text-muted">W demo tekst zapisuje się w panelu; na stronie pojawi się po podłączeniu CMS w pełnej wersji.</p>
+      <div className="mt-5 space-y-6">
+        {CMS_FIELDS.filter((f) => f.page === page).map((f) => {
+          const id = `${f.key}.${lang}`;
+          const changed = id in admin.cms;
+          return (
+            <label key={id} className="block text-sm font-medium">
+              <span className="flex items-center justify-between gap-3">
+                <span>{f.label}</span>
+                {changed && (
+                  <button type="button" onClick={() => set(id, null)} className="text-xs font-normal text-muted underline hover:text-ink">
+                    Przywróć oryginał
+                  </button>
+                )}
+              </span>
+              {f.hint && <span className="mt-0.5 block text-xs font-normal text-muted">{f.hint}</span>}
+              <textarea
+                rows={f.key === "job" ? 4 : f.key === "faq" ? 18 : 9}
+                value={admin.cms[id] ?? cmsDefault(f.key, lang)}
+                onChange={(e) => set(id, e.target.value)}
+                className="mt-1.5 w-full rounded-xl border border-line bg-paper px-3 py-2.5 text-sm leading-relaxed"
+              />
+            </label>
+          );
+        })}
+      </div>
+      <Saved />
     </Page>
   );
 }

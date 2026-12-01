@@ -6,6 +6,7 @@ import { Socials } from "@/components/Socials";
 import { NextSlot } from "@/components/NextSlot";
 import { Occasions } from "@/components/Occasions";
 import { HeroBooking } from "@/components/HeroBooking";
+import { CmsParagraphs } from "@/components/Cms";
 import { asset } from "@/lib/asset";
 import { CONFIG } from "@/lib/config";
 import { lp, pageMeta, type Lang } from "@/lib/i18n";
@@ -29,11 +30,6 @@ const T = {
     hand: "para · witki · spokój",
     aboutEyebrow: "O nas",
     aboutTitle: "Witamy w The Bania.",
-    about: [
-      "To miejsce, w którym naprawdę zwalniasz. Piec opalany drewnem, miękka para i zapach witek — a obok tylko ludzie, z którymi chcesz spędzić ten czas.",
-      "Wynajmujecie cały obiekt: łaźnię parową, gorącą beczkę z hydromasażem, strefę relaksu i ogród z hamakiem. Nikt obcy nie wejdzie i nikt nie będzie Was poganiał.",
-      "Herbata, kawa, miód i owoce czekają na stole, czapeczki, rękawiczki i kapcie też. Wystarczy, że przyjdziecie z ręcznikiem — resztą zajmiemy się my.",
-    ],
     facts: [
       ["Na wyłączność", "cały obiekt tylko dla Waszej grupy"],
       ["Do 12 osób", "cena obejmuje 6, większa grupa za dopłatą"],
@@ -98,11 +94,6 @@ const T = {
     hand: "пар · веник · тишина",
     aboutEyebrow: "О нас",
     aboutTitle: "Добро пожаловать в The Bania.",
-    about: [
-      "Это место, где по-настоящему замедляешься. Печь на дровах, мягкий пар и запах веников — а рядом только те, с кем хочется провести это время.",
-      "Вы арендуете всё целиком: парную, горячий чан с гидромассажем, зону отдыха и сад с гамаком. Никто чужой не зайдёт и никто не будет вас торопить.",
-      "Чай, кофе, мёд и фрукты ждут на столе, шапки, рукавицы и тапочки тоже. Достаточно прийти с полотенцем — остальное за нами.",
-    ],
     facts: [
       ["Только ваша компания", "вся баня и двор — без посторонних"],
       ["До 12 человек", "цена — за 6, за остальных доплата"],
@@ -167,11 +158,6 @@ const T = {
     hand: "steam · whisks · calm",
     aboutEyebrow: "About us",
     aboutTitle: "Welcome to The Bania.",
-    about: [
-      "A place where you truly slow down. A wood-fired stove, soft steam and the scent of whisks — with only the people you want to spend this time with.",
-      "You get the whole place: the steam room, the hot tub with hydromassage, the lounge and the garden with a hammock. No strangers, and no one rushing you.",
-      "Tea, coffee, honey and fruit are waiting on the table, along with sauna hats, gloves and slippers. Just bring a towel — we’ll take care of the rest.",
-    ],
     facts: [
       ["Exclusive hire", "the whole place, just for your group"],
       ["Up to 12 people", "price covers 6, extra guests pay a supplement"],
@@ -288,7 +274,7 @@ export function Home({ lang }: { lang: Lang }) {
               <p className="font-hand text-3xl text-moss">{t.aboutEyebrow}</p>
               <h2 className="font-display text-4xl leading-tight sm:text-5xl">{t.aboutTitle}</h2>
               <div className="mt-6 space-y-4 text-lg leading-relaxed text-muted">
-                {t.about.map((p) => <p key={p}>{p}</p>)}
+                <CmsParagraphs k="about" lang={lang} />
               </div>
               <dl className="mt-8 grid gap-x-8 border-t border-line sm:grid-cols-2">
                 {t.facts.map(([title, text]) => (

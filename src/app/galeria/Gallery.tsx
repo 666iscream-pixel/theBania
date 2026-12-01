@@ -12,6 +12,7 @@ export function Gallery({ photos: initial }: { photos: Photo[] }) {
   const { ready, admin } = useDemo();
   const photos = ready ? admin.gallery : initial;
   const [open, setOpen] = useState<number | null>(null);
+  const cols = useColumns();
   const move = useCallback((d: number) => setOpen((i) => (i === null ? i : (i + d + photos.length) % photos.length)), [photos.length]);
 
   useEffect(() => {
@@ -31,15 +32,22 @@ export function Gallery({ photos: initial }: { photos: Photo[] }) {
 
   return (
     <>
-      <div className="columns-2 gap-3 md:columns-3 lg:columns-4 lg:gap-4">
-        {photos.map((p, i) => (
-          <button key={p.src} onClick={() => setOpen(i)} className="group mb-3 block w-full overflow-hidden rounded-[1.5rem] lg:mb-4" aria-label={`Powiększ: ${p.alt}`}>
-            <span className="relative block">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={p.video ? p.poster : photoUrl(p.src, asset, true)} alt={p.alt} loading="lazy" className="w-full transition duration-500 group-hover:scale-105" />
-              {p.video && <PlayBadge />}
-            </span>
-          </button>
+      {/* Kolejność jak w panelu: od lewej do prawej, wiersz po wierszu (element i trafia do kolumny i % n). */}
+      <div className="flex gap-3 lg:gap-4">
+        {Array.from({ length: cols }, (_, c) => (
+          <div key={c} className="flex min-w-0 flex-1 flex-col gap-3 lg:gap-4">
+            {photos.map((p, i) =>
+              i % cols !== c ? null : (
+                <button key={`${i}-${p.src.slice(-24)}`} onClick={() => setOpen(i)} className="group block w-full overflow-hidden rounded-[1.5rem]" aria-label={p.alt}>
+                  <span className="relative block">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={p.video ? p.poster : photoUrl(p.src, asset, true)} alt={p.alt} loading="lazy" className="w-full transition duration-500 group-hover:scale-105" />
+                    {p.video && <PlayBadge />}
+                  </span>
+                </button>
+              ),
+            )}
+          </div>
         ))}
       </div>
       {open !== null && (
@@ -81,4 +89,16 @@ function Video({ src, poster }: { src: string; poster?: string }) {
       onClick={(e) => e.stopPropagation()}
     />
   );
+}
+
+// Liczba kolumn jak wcześniej w CSS: 2 / 3 od 768 px / 4 od 1024 px.
+function useColumns() {
+  const [n, setN] = useState(2);
+  useEffect(() => {
+    const calc = () => setN(window.innerWidth >= 1024 ? 4 : window.innerWidth >= 768 ? 3 : 2);
+    calc();
+    window.addEventListener("resize", calc);
+    return () => window.removeEventListener("resize", calc);
+  }, []);
+  return n;
 }

@@ -30,7 +30,7 @@ export type AdminSettings = {
   recipients: Recipient[];
   formsEmail: string;
   gallery: Photo[];
-  cms: { about: string; careers: string; rules: string };
+  cms: Record<string, string>; // "klucz.język" → tekst zmieniony w panelu (np. "about.pl")
   pin: string; // PIN właściciela
   managerPin: string; // PIN wejścia do panelu (menedżer)
 };
@@ -59,11 +59,8 @@ export const ADMIN_DEFAULTS: AdminSettings = {
   recipients: [{ id: "owner", name: "Właściciel", phone: CONFIG.phone, events: ["www", "phone", "paid", "cancel", "move"] }],
   formsEmail: "",
   gallery: PHOTOS,
-  cms: {
-    about: "Prawdziwa bania opalana drewnem we Wrocławiu. Wynajmujecie cały obiekt: łaźnię, gorącą beczkę, strefę relaksu i ogród.",
-    careers: "Szukamy parmistrza / parmistrzyni. Elastyczny grafik, przyuczymy.",
-    rules: "Przed wejściem do bani weź ciepły prysznic bez mydła. …",
-  },
+  cms: {},
+
   pin: "1234",
   managerPin: "1234",
 };

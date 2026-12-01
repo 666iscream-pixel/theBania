@@ -3,13 +3,13 @@
 import { useState } from "react";
 import { PageShell } from "@/components/PageShell";
 import type { Lang } from "@/lib/i18n";
+import { useCmsText } from "@/components/Cms";
+import { lines } from "@/lib/content";
 
 const T = {
   pl: {
     eyebrow: "Praca", title: "Dołącz do zespołu.", intro: "Szukamy ludzi, którzy kochają banię tak jak my. Zobacz aktualne oferty i napisz do nas.",
     where: "Wrocław · elastyczny grafik", job: "Parmistrz / parmistrzyni",
-    jobText: "Szukamy osoby, która prowadzi ceremonie w bani: praca z witkami, parą i ziołami. Doświadczenie mile widziane — chętnie też przyuczymy.",
-    duties: ["Prowadzenie ceremonii parowych", "Przygotowanie bani przed wizytą gości", "Dbanie o atmosferę i bezpieczeństwo"],
     apply: "Aplikuj", sent: "Dziękujemy! Zgłoszenie trafiło na e-mail właściciela.",
     name: "Imię i nazwisko", contact: "Telefon lub e-mail", langs: "Języki", langsPh: "np. polski, rosyjski, angielski", about: "O sobie",
     cv: "Dołącz CV", cvHint: "opcjonalnie · PDF lub Word, do 5 MB", remove: "Usuń plik",
@@ -18,8 +18,6 @@ const T = {
   ru: {
     eyebrow: "Работа", title: "Присоединяйтесь к команде.", intro: "Ищем людей, которые любят баню так же, как мы. Посмотрите открытые вакансии и напишите нам.",
     where: "Вроцлав · гибкий график", job: "Пармастер",
-    jobText: "Ищем человека, который будет проводить парения: веники, пар, травы. Опыт приветствуется, но можем и научить.",
-    duties: ["Проведение парений", "Подготовка бани к приходу гостей", "Забота об атмосфере и безопасности"],
     apply: "Откликнуться", sent: "Спасибо! Заявка отправлена владельцу на e-mail.",
     name: "Имя и фамилия", contact: "Телефон или e-mail", langs: "Языки", langsPh: "например, польский, русский, английский", about: "О себе",
     cv: "Прикрепить резюме", cvHint: "необязательно · PDF или Word, до 5 МБ", remove: "Удалить файл",
@@ -28,8 +26,6 @@ const T = {
   en: {
     eyebrow: "Jobs", title: "Join the team.", intro: "We are looking for people who love the banya as much as we do. See current openings and write to us.",
     where: "Wrocław · flexible schedule", job: "Banya master",
-    jobText: "We are looking for someone to lead steam ceremonies: working with whisks, steam and herbs. Experience is welcome — we are also happy to train you.",
-    duties: ["Leading steam ceremonies", "Preparing the banya before guests arrive", "Looking after the atmosphere and safety"],
     apply: "Apply", sent: "Thank you! Your application was sent to the owner's e-mail.",
     name: "Full name", contact: "Phone or e-mail", langs: "Languages", langsPh: "e.g. Polish, Russian, English", about: "About you",
     cv: "Attach CV", cvHint: "optional · PDF or Word, up to 5 MB", remove: "Remove file",
@@ -39,6 +35,8 @@ const T = {
 
 export function Praca({ lang }: { lang: Lang }) {
   const t = T[lang];
+  const jobText = useCmsText("job", lang);
+  const duties = lines(useCmsText("duties", lang));
   const [sent, setSent] = useState(false);
   const [file, setFile] = useState("");
   return (
@@ -47,9 +45,9 @@ export function Praca({ lang }: { lang: Lang }) {
         <article className="rounded-[2rem] bg-paper p-8 ring-1 ring-line">
           <div className="text-sm font-semibold text-wood">{t.where}</div>
           <h2 className="mt-2 font-display text-3xl font-semibold">{t.job}</h2>
-          <p className="mt-4 text-muted">{t.jobText}</p>
+          <p className="mt-4 text-muted">{jobText}</p>
           <ul className="mt-6 space-y-2 text-sm">
-            {t.duties.map((x) => (
+            {duties.map((x) => (
               <li key={x} className="flex gap-2"><span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-ember" />{x}</li>
             ))}
           </ul>
