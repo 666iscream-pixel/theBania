@@ -37,6 +37,13 @@ const PATTERNS: [number, number][][] = [
   [[12, 16], [19, 23]],
 ];
 
+// Układy, po których nie da się już nic sprzedać (z uwzględnieniem sprzątania).
+const FULL: [number, number][][] = [
+  [[12, 15], [16, 19], [20, 24]],
+  [[12, 16], [17, 20], [21, 24]],
+  [[13, 17], [18, 21], [22, 24]],
+];
+
 function rand(seed: number) {
   let s = seed;
   return () => {
@@ -64,10 +71,13 @@ export function mockBookingsFor(key: string, today = todayKey()): Booking[] {
   if (weekend) fill += 0.15;
   if (daysAhead > 14) fill -= 0.3;
   if (daysAhead > 45) fill -= 0.3;
-  const pattern = PATTERNS[Math.floor(r() * PATTERNS.length)];
+  // Co kilka dni w najbliższych tygodniach — dzień zajęty w całości (do sprawdzenia oznaczenia „brak” w kalendarzu).
+  const full = daysAhead >= 0 && daysAhead <= 45 && seedOf(key) % 5 === 0;
+  const picked = PATTERNS[Math.floor(r() * PATTERNS.length)];
+  const pattern = full ? FULL[seedOf(key) % FULL.length] : picked;
   const out: Booking[] = [];
   pattern.forEach(([s, e], i) => {
-    if (r() > fill) return;
+    if (r() > fill && !full) return;
     const name = NAMES[Math.floor(r() * NAMES.length)];
     const guests = 2 + Math.floor(r() * 8);
     const blocked = r() < 0.04;
