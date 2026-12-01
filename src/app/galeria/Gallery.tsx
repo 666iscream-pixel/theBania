@@ -51,17 +51,17 @@ export function Gallery({ photos: initial }: { photos: Photo[] }) {
         ))}
       </div>
       {open !== null && (
-        <div role="dialog" aria-modal="true" aria-label={photos[open].alt} className="fixed inset-0 z-50 flex items-center justify-center bg-ink/90 p-4" onClick={() => setOpen(null)}>
+        <div role="dialog" aria-modal="true" aria-label={photos[open].alt} className="fixed inset-0 z-50 flex items-center justify-center bg-ink/95 px-2 py-10 sm:px-20" onClick={() => setOpen(null)}>
           {photos[open].video ? (
             <Video key={photos[open].src} src={photos[open].src} poster={photos[open].poster} />
           ) : (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={photoUrl(photos[open].src, asset)} alt={photos[open].alt} className="max-h-[88vh] max-w-full rounded-2xl object-contain shadow-2xl" onClick={(e) => e.stopPropagation()} />
+            <img src={photoUrl(photos[open].src, asset)} alt={photos[open].alt} className="h-full w-full rounded-2xl object-contain" onClick={(e) => e.stopPropagation()} />
           )}
-          <button onClick={(e) => { e.stopPropagation(); move(-1); }} className="absolute left-3 top-1/2 -translate-y-1/2 rounded-full bg-cream/90 px-4 py-3 text-xl font-bold text-ink" aria-label="Poprzednie zdjęcie">←</button>
-          <button onClick={(e) => { e.stopPropagation(); move(1); }} className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full bg-cream/90 px-4 py-3 text-xl font-bold text-ink" aria-label="Następne zdjęcie">→</button>
-          <button onClick={() => setOpen(null)} className="absolute right-4 top-4 rounded-full bg-cream/90 px-3.5 py-2 font-bold text-ink" aria-label="Zamknij">✕</button>
-          <p className="absolute bottom-4 left-1/2 -translate-x-1/2 text-sm text-cream/80">{open + 1} / {photos.length}</p>
+          <button onClick={(e) => { e.stopPropagation(); move(-1); }} className="absolute left-2 top-1/2 z-10 -translate-y-1/2 rounded-full bg-cream/90 px-4 py-3 text-xl font-bold text-ink sm:left-4" aria-label="Poprzednie zdjęcie">←</button>
+          <button onClick={(e) => { e.stopPropagation(); move(1); }} className="absolute right-2 top-1/2 z-10 -translate-y-1/2 rounded-full bg-cream/90 px-4 py-3 text-xl font-bold text-ink sm:right-4" aria-label="Następne zdjęcie">→</button>
+          <button onClick={() => setOpen(null)} className="absolute right-3 top-2 z-10 rounded-full bg-cream/90 px-3.5 py-2 font-bold text-ink" aria-label="Zamknij">✕</button>
+          <p className="absolute bottom-2 left-1/2 -translate-x-1/2 text-sm text-cream/80">{open + 1} / {photos.length}</p>
         </div>
       )}
     </>
@@ -85,7 +85,7 @@ function Video({ src, poster }: { src: string; poster?: string }) {
       controls
       autoPlay
       playsInline
-      className="max-h-[88vh] max-w-full rounded-2xl shadow-2xl"
+      className="h-full w-full rounded-2xl object-contain"
       onClick={(e) => e.stopPropagation()}
     />
   );
