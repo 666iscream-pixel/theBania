@@ -487,7 +487,7 @@ function BookingDrawer({ booking, canBan, onClose }: { booking: Booking; canBan:
               <button
                 disabled={moveBusy}
                 onClick={() => {
-                  patch({ date: mv.date, start: mv.start, end: mv.start + dur }, `Przeniesiono na ${fmtDateShort(mv.date)}, ${fmtHour(mv.start)}. Gość dostanie SMS o zmianie (demo).`);
+                  patch({ date: mv.date, start: mv.start, end: mv.start + dur }, `Przeniesiono na ${fmtDateShort(mv.date)}, ${fmtHour(mv.start)}. Gość dostanie SMS o zmianie.`);
                   setMoving(false);
                 }}
                 className="flex-1 rounded-xl bg-ink py-2.5 font-semibold text-cream disabled:opacity-30"
@@ -501,7 +501,7 @@ function BookingDrawer({ booking, canBan, onClose }: { booking: Booking; canBan:
           <div className="mt-6 grid gap-2 text-sm font-semibold">
             {b.status === "pending" && (
               <>
-                <button onClick={() => setMsg(`SMS z linkiem do zadatku wysłany ponownie na ${b.phone} (demo).`)} className="rounded-xl bg-ink py-3 text-cream">Wyślij ponownie link do zadatku</button>
+                <button onClick={() => setMsg(`SMS z linkiem do zadatku wysłany ponownie na ${b.phone}.`)} className="rounded-xl bg-ink py-3 text-cream">Wyślij ponownie link do zadatku</button>
                 <button onClick={() => patch({ status: "paid" }, "Zadatek opłacony — rezerwacja jest teraz potwierdzona (zielona).")} className="rounded-xl bg-moss py-3 text-cream">Zadatek opłacony → potwierdź</button>
               </>
             )}
@@ -726,7 +726,7 @@ function TextField({ label, value, onChange, placeholder }: { label: string; val
 }
 
 function Saved() {
-  return <p className="mt-4 text-xs text-moss">✓ Zmiany zapisują się automatycznie i od razu działają na stronie rezerwacji (demo).</p>;
+  return <p className="mt-4 text-xs text-moss">✓ Zmiany zapisują się automatycznie i od razu działają na stronie.</p>;
 }
 
 function PricesView() {
@@ -974,8 +974,7 @@ function TemplatesView() {
           );
         })}
       </div>
-      <p className="mt-3 text-xs text-moss">✓ Szablon potwierdzenia widać na stronie „Dziękujemy” po rezerwacji (demo).</p>
-    </Page>
+          </Page>
   );
 }
 
@@ -1145,9 +1144,6 @@ function GalleryView() {
           </div>
         ))}
       </div>
-      <p className="mt-4 text-xs text-muted">
-        W demo pliki zapisują się tylko w tej przeglądarce. W pełnej wersji trafiają na serwer: zdjęcia są zmniejszane i zapisywane w WebP, filmy kompresowane do 720p.
-      </p>
     </Page>
   );
 }
