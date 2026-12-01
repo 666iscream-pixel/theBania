@@ -1,5 +1,6 @@
 // Zdjęcia galerii. `src` = nazwa pliku z /img (bez .webp) albo pełny adres / data URL wgrany w panelu.
-export type Photo = { src: string; alt: string };
+// video: src = "idb:<id>" (plik w przeglądarce w demo), poster = okładka.
+export type Photo = { src: string; alt: string; video?: boolean; poster?: string };
 
 export const PHOTOS: Photo[] = [
   { src: "steam-light", alt: "Łaźnia parowa w promieniach słońca" },

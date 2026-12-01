@@ -123,6 +123,15 @@ export function daySlots(o: SlotOptions): Slot[] {
   return slots;
 }
 
+// Ile różnych godzin startu jest wolnych w danym dniu przy dowolnej długości (2–8 h).
+// Dzień, w którym wolne jest tylko okno na 4 h, nie może być oznaczony jako „brak”.
+export const BOOKABLE_HOURS = [2, 3, 4, 5, 6, 8];
+export function dayFreeStarts(o: Omit<SlotOptions, "duration">) {
+  const starts = new Set<number>();
+  for (const duration of BOOKABLE_HOURS) for (const s of daySlots({ ...o, duration })) if (s.ok) starts.add(s.start);
+  return starts.size;
+}
+
 // Horyzont rezerwacji ustawia właściciel w panelu (domyślnie 6 miesięcy).
 export function dayOpen(date: string, now: Date, maxDays: number = CONFIG.maxDaysAhead) {
   const diff = Math.round((fromKey(date).getTime() - fromKey(todayKey(now)).getTime()) / 86400000);

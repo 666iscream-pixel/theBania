@@ -25,11 +25,11 @@ const T = {
     intro: "Быстрее всего забронировать онлайн — свободное время видно сразу. Есть вопрос? Напишите или позвоните.",
     address: "Адрес", route: "Проложить маршрут", phone: "Телефон", call: "Позвонить", hours: "Часы", hoursText: "Ежедневно 12:00–00:00", book: "Забронировать",
     write: "Напишите нам.", writeText: "Подарочный сертификат, большая компания, корпоратив или просто вопрос — ответим на e-mail как можно скорее.",
-    online1: "Хотите забронировать время? Быстрее всего", online2: "онлайн", find: "Мы также здесь",
+    online1: "Хотите забронировать время? Быстрее всего", online2: "онлайн", find: "Мы в соцсетях",
     howTo: "Как добраться.", mapLink: "Отзывы и маршрут в Google Maps →", mapTitle: "The Bania на карте Google",
   },
   en: {
-    metaTitle: "Contact — The Bania Wrocław", eyebrow: "Contact", title: "Come visit.",
+    metaTitle: "Contact — The Bania Wrocław", eyebrow: "Contact", title: "Visit us.",
     intro: "The fastest way to book is online — you see free times instantly. Got a question? Write or call.",
     address: "Address", route: "Get directions", phone: "Phone", call: "Call", hours: "Hours", hoursText: "Daily 12:00–00:00", book: "Book now",
     write: "Write to us.", writeText: "Gift voucher, a bigger group, a company event or just a question — we will reply by e-mail as soon as we can.",

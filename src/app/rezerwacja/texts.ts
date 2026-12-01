@@ -3,6 +3,7 @@ import { CONFIG, PARMISTRZ_PRICE as PM } from "@/lib/config";
 // Teksty formularza rezerwacji w trzech językach.
 const pl = {
   steps: ["Termin", "Goście i dodatki", "Dane i zadatek"],
+  h: "h",
   people: (n: number) => `${n} ${n === 1 ? "osoba" : n < 5 ? "osoby" : "osób"}`,
   thanks: "Dziękujemy za rezerwację!",
   paidDeposit: "Zapłacono (zadatek)",
@@ -108,6 +109,7 @@ type Texts = typeof pl;
 
 const ru: Texts = {
   steps: ["Время", "Гости и дополнения", "Данные и задаток"],
+  h: "ч",
   people: (n) => `${n} ${n % 10 >= 2 && n % 10 <= 4 && (n < 10 || n > 20) ? "человека" : "человек"}`,
   thanks: "Спасибо за бронирование!",
   paidDeposit: "Оплачено (задаток)",
@@ -121,7 +123,7 @@ const ru: Texts = {
   staffSms: (names) => `, а SMS о новой брони ушло: ${names}`,
   newBooking: "Новое бронирование",
   title: "Бронирование.",
-  hold: "Время закреплено за вами. Завершите бронирование, пока не истёк таймер.",
+  hold: "Время закреплено за вами. Завершите бронирование, пока идёт таймер.",
   expired: "Время на бронирование истекло — слот освобождён. Выберите его снова.",
   pickDay: "Выберите день",
   howLong: "На сколько часов?",
@@ -144,7 +146,7 @@ const ru: Texts = {
   noTub: "Без чана",
   tubWhen: "В какие часы?",
   tubWithin: (r) => `(в рамках брони ${r})`,
-  extras: "Дополнительно",
+  extras: "Дополнения",
   masterPrice: `Оплата на месте: ${PM.first} zł / чел., каждый следующий заход ${PM.next} zł`,
   masterHint: "Достаточно отметить, что хотите парение. Сколько человек и сколько заходов — решите с пармастером на месте.",
   tbd: "цена по договорённости",
@@ -172,7 +174,7 @@ const ru: Texts = {
   rules: "правила",
   accept2: "и политику конфиденциальности. Понимаю, что",
   nonRefund: "задаток не возвращается",
-  marketing: "Хочу получать информацию об акциях по SMS и e-mail (необязательно).",
+  marketing: "Хочу получать предложения и акции по SMS и e-mail (необязательно).",
   failed: "Не удалось завершить бронирование.",
   confirm: "Подтвердить бронь",
   pay: (d) => `Оплатить ${d}`,
@@ -211,6 +213,7 @@ const ru: Texts = {
 
 const en: Texts = {
   steps: ["Time", "Guests & extras", "Details & deposit"],
+  h: "h",
   people: (n) => `${n} ${n === 1 ? "person" : "people"}`,
   thanks: "Thank you for your booking!",
   paidDeposit: "Paid (deposit)",
@@ -231,7 +234,7 @@ const en: Texts = {
   minHint: "Minimum 2 hours. −50% from the 3rd hour.",
   pickTime: "Pick a time",
   hiddenHint: "Crossed-out times are hidden from guests. Hover to see why.",
-  noSlot: (h) => `No free ${h}-hour slot on this day`,
+  noSlot: (h) => `No ${h}-hour slot available on this day`,
   longer: (ranges, h) => `Same day — free ${ranges}, available for ${h} h:`,
   shorter: "Same day, shorter:",
   from: "from",
@@ -283,7 +286,7 @@ const en: Texts = {
   summary: "Summary",
   summaryEmpty: "Pick a day and time — the price is calculated automatically.",
   noTime: "time —",
-  persons: "ppl",
+  persons: "people",
   rateHoliday: "Holiday — weekend rate",
   rateWeekend: "Weekend rate",
   rateWeekday: "Mon–Thu rate",

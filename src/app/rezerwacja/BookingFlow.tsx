@@ -7,7 +7,7 @@ import { activePromo, fillTemplate, horizonDays, isBlacklisted, normalizePhone }
 import { extrasLong } from "@/lib/bookings";
 import { daysShort, fmtDate, fmtDateShort, fmtHour, isHoliday, isWeekendRate, monthName, pad, todayKey, toKey } from "@/lib/dates";
 import { addonName, calcPrice, zl } from "@/lib/pricing";
-import { dayOpen, daySlots, findAlternatives, highSeasonFor, REASON_LABEL } from "@/lib/slots";
+import { BOOKABLE_HOURS, dayFreeStarts, dayOpen, daySlots, findAlternatives, highSeasonFor, REASON_LABEL } from "@/lib/slots";
 import { useDemo } from "@/lib/store";
 import { DayTimeline } from "@/components/DayTimeline";
 import { asset } from "@/lib/asset";
@@ -16,7 +16,7 @@ import { useLang } from "@/lib/useLang";
 import { BOOKING_T } from "./texts";
 
 // 3 kroki: wybór godziny od razu przenosi dalej, dane i zadatek na jednym ekranie (TZ: 3–4 kliknięcia).
-const DURATIONS = [2, 3, 4, 5, 6, 8];
+const DURATIONS = BOOKABLE_HOURS;
 
 export function BookingFlow() {
   const { ready } = useDemo();
@@ -274,8 +274,8 @@ function Flow() {
                   onPick={pickDate}
                   availability={(d) => {
                     if (!dayOpen(d, now, maxDays)) return -1;
-                    // Czy w ogóle jest coś wolnego (od min. 2 h) — długość gość wybiera po kliknięciu w dzień
-                    return daySlots({ ...slotOpts, duration: CONFIG.minHours, date: d, bookings: bookingsFor(d) }).filter((s) => s.ok).length;
+                    // Wolne godziny przy dowolnej długości — długość gość wybiera po kliknięciu w dzień
+                    return dayFreeStarts({ now, season: settings.season, keepEvening: settings.keepEvening, date: d, bookings: bookingsFor(d) });
                   }}
                 />
               </section>
@@ -303,7 +303,7 @@ function Flow() {
                         onClick={() => chooseDuration(d)}
                         className={`rounded-full px-4 py-2 text-sm font-semibold transition ${duration === d ? "bg-ink text-cream" : "bg-cream ring-1 ring-line hover:ring-ink"}`}
                       >
-                        {d} h
+                        {d} {t.h}
                       </button>
                     ))}
                   </div>
@@ -350,7 +350,7 @@ function Flow() {
                                   onClick={() => { setDuration(a.duration); pickStart(h); }}
                                   className="rounded-xl bg-ember px-3 py-2 text-sm font-semibold text-cream"
                                 >
-                                  {a.duration} h · {fmtHour(h)}–{fmtHour(h + a.duration)}
+                                  {a.duration} {t.h} · {fmtHour(h)}–{fmtHour(h + a.duration)}
                                 </button>
                               ))}
                             </div>
@@ -362,7 +362,7 @@ function Flow() {
                             <div className="mt-2 flex flex-wrap gap-2">
                               {alternatives.shorter.map((a) => (
                                 <button key={a.duration} onClick={() => chooseDuration(a.duration)} className="rounded-xl bg-paper px-3 py-2 text-sm font-semibold ring-1 ring-line hover:ring-ember">
-                                  {a.duration} h — {t.from} {a.starts.slice(0, 3).map(fmtHour).join(", ")}
+                                  {a.duration} {t.h} — {t.from} {a.starts.slice(0, 3).map(fmtHour).join(", ")}
                                 </button>
                               ))}
                             </div>
@@ -428,7 +428,7 @@ function Flow() {
                           onClick={() => chooseTub(h)}
                           className={`rounded-full px-4 py-2 text-sm font-semibold ${tubHours === h ? "bg-ink text-cream" : "bg-cream ring-1 ring-line"}`}
                         >
-                          {h === 0 ? t.noTub : `${h} h`}
+                          {h === 0 ? t.noTub : `${h} ${t.h}`}
                         </button>
                       ))}
                     </div>
@@ -607,7 +607,7 @@ function Flow() {
                 <div>
                   <div className="first-letter:uppercase">{fmtDate(date, lang)}</div>
                   <div className="text-cream/65">
-                    {start !== null ? `${fmtHour(start)}–${fmtHour(start + duration)}` : t.noTime} · {duration} h · {guests} {t.persons}
+                    {start !== null ? `${fmtHour(start)}–${fmtHour(start + duration)}` : t.noTime} · {duration} {t.h} · {guests} {t.persons}
                   </div>
                   <div className="mt-1 text-xs text-peach">
                     {isHoliday(date, admin.holidays) ? t.rateHoliday : isWeekendRate(date, admin.holidays) ? t.rateWeekend : t.rateWeekday} · {price?.rate} zł/h

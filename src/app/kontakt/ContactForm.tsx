@@ -17,7 +17,7 @@ const T = {
     thanks: "Спасибо!", got: "Сообщение получено. Ответим на указанный e-mail как можно скорее.", again: "Написать ещё",
     name: "Имя", email: "E-mail", phone: "Телефон (необязательно)", topic: "Тема",
     topics: ["Общий вопрос", "Подарочный сертификат", "Большая группа / мероприятие", "Бронирование"],
-    message: "Сообщение", consent: "Согласен(на) на обработку данных для ответа на сообщение.", privacy: "Политика конфиденциальности", send: "Отправить",
+    message: "Сообщение", consent: "Даю согласие на обработку данных, чтобы получить ответ.", privacy: "Политика конфиденциальности", send: "Отправить",
   },
   en: {
     thanks: "Thank you!", got: "Your message has arrived. We will reply to your e-mail as soon as we can.", again: "Send another message",

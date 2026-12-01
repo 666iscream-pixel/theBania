@@ -7,6 +7,7 @@ import { activePromo, fillTemplate, isBlacklisted, NOTIFY_EVENTS, TEMPLATE_VARS,
 import { addDays, DAYS_SHORT, fmtDate, fmtDateShort, fmtHour, fromKey, isWeekendRate, monthName, todayKey, toKey } from "@/lib/dates";
 import { extrasList, extrasLong, extrasShort, type Booking } from "@/lib/bookings";
 import { PHOTOS, photoUrl } from "@/lib/gallery";
+import { delMedia, isStored, putMedia, videoPoster } from "@/lib/media";
 import { asset } from "@/lib/asset";
 import { dueOnSite, zl } from "@/lib/pricing";
 import { daySlots } from "@/lib/slots";
@@ -26,7 +27,7 @@ const MENU: { id: View; label: string; super?: boolean }[] = [
   { id: "blacklist", label: "Czarna lista", super: true },
   { id: "notify", label: "Powiadomienia SMS", super: true },
   { id: "templates", label: "Szablony SMS i e-mail", super: true },
-  { id: "gallery", label: "Galeria zdjęć", super: true },
+  { id: "gallery", label: "Galeria", super: true },
   { id: "content", label: "Treści strony", super: true },
   { id: "settings", label: "Rezerwacje i płatności", super: true },
   { id: "users", label: "Użytkownicy i role", super: true },
@@ -215,7 +216,7 @@ function CalendarView({
           <span key={s.label} className="flex items-center gap-1.5"><span className={`h-3 w-3 rounded ${s.cls}`} />{s.label}</span>
         ))}
         <span className="flex items-center gap-1.5"><span className="hatch h-3 w-3 rounded ring-1 ring-line" />Sprzątanie</span>
-        <span className="text-muted">☎ telefoniczna · 🌐 online</span>
+        <span className="text-muted">✍ ręczna · 🌐 online</span>
       </div>
 
       {mode === "month" ? (
@@ -267,7 +268,7 @@ ${b.name}`}
                   >
                     <div className="font-semibold">
                       {fmtHour(b.start)}–{fmtHour(b.end)}
-                      {b.status !== "blocked" && <span className="font-normal"> · {b.guests} os. {b.source === "phone" ? "☎" : "🌐"}</span>}
+                      {b.status !== "blocked" && <span className="font-normal"> · {b.guests} os. {b.source === "phone" ? "✍" : "🌐"}</span>}
                     </div>
                     {b.status === "blocked" ? (
                       <div className="truncate">{b.name}</div>
@@ -344,6 +345,8 @@ function BookingDrawer({ booking, canBan, onClose }: { booking: Booking; canBan:
   const [b, setB] = useState(booking);
   const [msg, setMsg] = useState("");
   const [moving, setMoving] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const [ed, setEd] = useState({ name: booking.name, phone: booking.phone, guests: booking.guests, tub: booking.tubHours, addons: { ...(booking.addons || {}) } });
   const [mv, setMv] = useState({ date: booking.date, start: booking.start });
   const banned = b.phone ? isBlacklisted(admin, b.phone, "") : false;
   const st = statusOf(b);
@@ -375,7 +378,7 @@ function BookingDrawer({ booking, canBan, onClose }: { booking: Booking; canBan:
         </div>
         <dl className="mt-6 space-y-2 text-sm">
           <Item k="Telefon" v={b.phone || "—"} />
-          <Item k="Źródło" v={b.source === "phone" ? "Ręczna (wpisał menedżer)" : "Strona www"} />
+          <Item k="Źródło" v={b.source === "phone" ? "Ręczna" : "Strona www"} />
           <Item k="Goście" v={String(b.guests)} />
           <div className="flex justify-between gap-4 border-b border-line pb-2">
             <dt className="text-muted">Dodatki</dt>
@@ -390,7 +393,46 @@ function BookingDrawer({ booking, canBan, onClose }: { booking: Booking; canBan:
         </dl>
         {msg && <div className="mt-5 rounded-xl bg-moss/15 p-3 text-sm text-moss">{msg}</div>}
 
-        {moving ? (
+        {editing ? (
+          <div className="mt-6 space-y-3 rounded-2xl bg-cream p-4 text-sm ring-1 ring-line">
+            <div className="font-semibold">Edycja rezerwacji</div>
+            {st !== "blocked" && (
+              <>
+                <label className="block">Imię i nazwisko
+                  <input value={ed.name} onChange={(e) => setEd({ ...ed, name: e.target.value })} className="mt-1 w-full rounded-lg border border-line bg-paper px-3 py-2" />
+                </label>
+                <div className="grid grid-cols-2 gap-2">
+                  <label className="block">Telefon
+                    <input value={ed.phone} onChange={(e) => setEd({ ...ed, phone: e.target.value })} className="mt-1 w-full rounded-lg border border-line bg-paper px-3 py-2" />
+                  </label>
+                  <label className="block">Goście
+                    <select value={ed.guests} onChange={(e) => setEd({ ...ed, guests: Number(e.target.value) })} className="mt-1 w-full rounded-lg border border-line bg-paper px-2 py-2">
+                      {Array.from({ length: CONFIG.maxGuests }, (_, i) => i + 1).map((n) => <option key={n}>{n}</option>)}
+                    </select>
+                  </label>
+                </div>
+                <AddonFields hours={dur} tub={ed.tub} addons={ed.addons} onChange={(tub, addons) => setEd({ ...ed, tub, addons })} />
+              </>
+            )}
+            <div className="flex gap-2">
+              <button
+                onClick={() => {
+                  const addons = Object.fromEntries(Object.entries(ed.addons).filter(([, q]) => q > 0));
+                  patch(
+                    { name: ed.name.trim() || b.name, phone: ed.phone.trim(), guests: ed.guests, tubHours: ed.tub, addons, extras: extrasLong({ addons }) },
+                    "Zmiany zapisane.",
+                  );
+                  setEditing(false);
+                }}
+                className="flex-1 rounded-xl bg-ink py-2.5 font-semibold text-cream"
+              >
+                Zapisz
+              </button>
+              <button onClick={() => setEditing(false)} className="rounded-xl px-4 py-2.5 ring-1 ring-line">Anuluj</button>
+            </div>
+            <p className="text-xs text-muted">Termin zmienisz przyciskiem „Przenieś termin”.</p>
+          </div>
+        ) : moving ? (
           <div className="mt-6 space-y-3 rounded-2xl bg-cream p-4 text-sm ring-1 ring-line">
             <div className="font-semibold">Przenieś na</div>
             <div className="grid grid-cols-2 gap-2">
@@ -424,6 +466,7 @@ function BookingDrawer({ booking, canBan, onClose }: { booking: Booking; canBan:
                 <button onClick={() => patch({ status: "paid" }, "Zadatek opłacony — rezerwacja jest teraz potwierdzona (zielona).")} className="rounded-xl bg-moss py-3 text-cream">Zadatek opłacony → potwierdź</button>
               </>
             )}
+            {st !== "blocked" && <button onClick={() => setEditing(true)} className="rounded-xl bg-cream py-3 ring-1 ring-line">Edytuj dane i dodatki</button>}
             <button onClick={() => setMoving(true)} className="rounded-xl bg-cream py-3 ring-1 ring-line">Przenieś termin</button>
             <button onClick={() => { removeBooking(b.id); onClose(); }} className="rounded-xl py-3 text-ember ring-1 ring-ember/40">Anuluj rezerwację</button>
             {b.phone && canBan && !banned && (
@@ -555,28 +598,7 @@ function AddModal({ initial, onClose }: { initial: { date: string; start: number
                   </label>
                 </div>
                 {banned && <p className="rounded-lg bg-ember/10 p-2 font-semibold text-ember">Ten numer jest na czarnej liście.</p>}
-                <div>
-                  <div className="font-medium">Dodatki</div>
-                  <div className="mt-1 grid grid-cols-2 gap-2">
-                    <label className="block text-xs text-muted">Gorąca beczka
-                      <select value={f.tub} onChange={(e) => setF({ ...f, tub: Number(e.target.value) })} className="mt-1 w-full rounded-lg border border-line bg-cream px-2 py-1.5 text-sm text-ink">
-                        {[0, ...Array.from({ length: Math.max(0, f.hours - 1) }, (_, i) => i + 2)].map((h) => <option key={h} value={h}>{h ? `${h} h` : "bez beczki"}</option>)}
-                      </select>
-                    </label>
-                    {ADDONS.map((a) =>
-                      a.max === 1 ? (
-                        <label key={a.id} className="flex items-center gap-2 self-end py-1.5 text-sm">
-                          <input type="checkbox" checked={!!f.addons[a.id]} onChange={(e) => setF({ ...f, addons: { ...f.addons, [a.id]: e.target.checked ? 1 : 0 } })} />
-                          {a.name}
-                        </label>
-                      ) : (
-                        <label key={a.id} className="block text-xs text-muted">{a.name}
-                          <input type="number" min={0} max={10} value={f.addons[a.id] || 0} onChange={(e) => setF({ ...f, addons: { ...f.addons, [a.id]: Math.max(0, Number(e.target.value)) } })} className="mt-1 w-full rounded-lg border border-line bg-cream px-2 py-1.5 text-sm text-ink" />
-                        </label>
-                      ),
-                    )}
-                  </div>
-                </div>
+                <AddonFields hours={f.hours} tub={f.tub} addons={f.addons} onChange={(tub, addons) => setF({ ...f, tub, addons })} />
                 <div className="grid grid-cols-2 gap-1 rounded-xl bg-cream p-1 text-xs font-semibold">
                   <button type="button" onClick={() => setF({ ...f, status: "pending" })} className={`rounded-lg px-2 py-2 ${f.status === "pending" ? "bg-amber-400 text-ink" : ""}`}>Tymczasowa — czeka na zadatek</button>
                   <button type="button" onClick={() => setF({ ...f, status: "paid" })} className={`rounded-lg px-2 py-2 ${f.status === "paid" ? "bg-moss text-cream" : ""}`}>Potwierdzona — zadatek opłacony</button>
@@ -593,6 +615,34 @@ function AddModal({ initial, onClose }: { initial: { date: string; start: number
           </div>
         )}
       </form>
+    </div>
+  );
+}
+
+// Beczka i dodatki — w nowej rezerwacji ręcznej i w edycji istniejącej.
+function AddonFields({ hours, tub, addons, onChange }: { hours: number; tub: number; addons: Record<string, number>; onChange: (tub: number, addons: Record<string, number>) => void }) {
+  return (
+    <div>
+      <div className="font-medium">Dodatki</div>
+      <div className="mt-1 grid grid-cols-2 gap-2">
+        <label className="block text-xs text-muted">Gorąca beczka
+          <select value={tub} onChange={(e) => onChange(Number(e.target.value), addons)} className="mt-1 w-full rounded-lg border border-line bg-paper px-2 py-1.5 text-sm text-ink">
+            {[0, ...Array.from({ length: Math.max(0, hours - 1) }, (_, i) => i + 2)].map((h) => <option key={h} value={h}>{h ? `${h} h` : "bez beczki"}</option>)}
+          </select>
+        </label>
+        {ADDONS.map((a) =>
+          a.max === 1 ? (
+            <label key={a.id} className="flex items-center gap-2 self-end py-1.5 text-sm">
+              <input type="checkbox" checked={!!addons[a.id]} onChange={(e) => onChange(tub, { ...addons, [a.id]: e.target.checked ? 1 : 0 })} />
+              {a.name}
+            </label>
+          ) : (
+            <label key={a.id} className="block text-xs text-muted">{a.name}
+              <input type="number" min={0} max={10} value={addons[a.id] || 0} onChange={(e) => onChange(tub, { ...addons, [a.id]: Math.max(0, Number(e.target.value)) })} className="mt-1 w-full rounded-lg border border-line bg-paper px-2 py-1.5 text-sm text-ink" />
+            </label>
+          ),
+        )}
+      </div>
     </div>
   );
 }
@@ -849,7 +899,7 @@ function TemplatesView() {
   const { admin, setAdmin } = useDemo();
   const rows: { key: keyof AdminSettings["templates"]; label: string }[] = [
     { key: "confirm", label: "Potwierdzenie rezerwacji (SMS + e-mail)" },
-    { key: "depositLink", label: "Link do zadatku — rezerwacja telefoniczna" },
+    { key: "depositLink", label: "Link do zadatku — rezerwacja ręczna" },
     { key: "reminder", label: "Przypomnienie 24 h przed wizytą" },
   ];
   return (
@@ -982,40 +1032,83 @@ async function shrink(file: File) {
 function GalleryView() {
   const { admin, setAdmin } = useDemo();
   const list = admin.gallery;
-  const move = (i: number, d: number) => {
+  const [drag, setDrag] = useState<number | null>(null);
+  const [over, setOver] = useState<number | null>(null);
+  const [busy, setBusy] = useState("");
+
+  // Przeniesienie elementu z miejsca `from` na miejsce `to` (przeciąganie i przyciski „na początek / na koniec”).
+  const moveTo = (from: number, to: number) => {
+    if (from === to) return;
     const next = [...list];
-    [next[i], next[i + d]] = [next[i + d], next[i]];
+    const [item] = next.splice(from, 1);
+    next.splice(to, 0, item);
     setAdmin({ gallery: next });
   };
+  const remove = (i: number) => {
+    const p = list[i];
+    if (isStored(p.src)) delMedia(p.src.slice(4)).catch(() => {});
+    setAdmin({ gallery: list.filter((_, j) => j !== i) });
+  };
+
   async function upload(files: FileList | null) {
     if (!files?.length) return;
-    const added = await Promise.all([...files].map(async (f) => ({ src: await shrink(f), alt: "The Bania Wrocław" })));
-    setAdmin({ gallery: [...added, ...list] });
+    setBusy("Wgrywanie…");
+    try {
+      const added = await Promise.all(
+        [...files].map(async (f) => {
+          if (!f.type.startsWith("video/")) return { src: await shrink(f), alt: "The Bania Wrocław" };
+          const id = `v${Date.now()}${Math.random().toString(36).slice(2, 6)}`;
+          await putMedia(id, f);
+          return { src: `idb:${id}`, alt: "The Bania Wrocław", video: true, poster: await videoPoster(f) };
+        }),
+      );
+      setAdmin({ gallery: [...added, ...list] });
+      setBusy("");
+    } catch {
+      setBusy("Nie udało się wgrać pliku. Sprawdź format (zdjęcie JPG/PNG/WebP, wideo MP4/MOV).");
+    }
   }
+
   return (
-    <Page title="Galeria zdjęć" sub="Zdjęcia na stronie „Galeria”. Nowe trafiają na początek, kolejność zmienisz strzałkami.">
+    <Page title="Galeria" sub="Zdjęcia i filmy na stronie „Galeria”. Nowe trafiają na początek. Kolejność zmienisz, przeciągając kafelek, albo przyciskami „na początek / na koniec”.">
       <div className="flex flex-wrap items-center gap-3">
         <label className="cursor-pointer rounded-xl bg-ink px-4 py-2.5 text-sm font-semibold text-cream">
-          + Dodaj zdjęcia
-          <input type="file" accept="image/*" multiple className="hidden" onChange={(e) => { upload(e.target.files); e.target.value = ""; }} />
+          + Dodaj zdjęcia lub wideo
+          <input type="file" accept="image/*,video/*" multiple className="hidden" onChange={(e) => { upload(e.target.files); e.target.value = ""; }} />
         </label>
         <Link href="/galeria" target="_blank" className="text-sm font-semibold underline">Zobacz galerię →</Link>
         <button onClick={() => setAdmin({ gallery: PHOTOS })} className="ml-auto text-xs text-muted hover:text-ink">Przywróć zdjęcia domyślne</button>
       </div>
+      {busy && <p className="mt-3 text-sm text-muted">{busy}</p>}
       <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
         {list.map((p, i) => (
-          <div key={`${i}-${p.src.slice(-24)}`} className="rounded-2xl bg-paper p-2 ring-1 ring-line">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={photoUrl(p.src, asset, true)} alt="" className="aspect-square w-full rounded-xl object-cover" />
-            <div className="mt-2 flex items-center gap-1 text-sm">
-              <button disabled={i === 0} onClick={() => move(i, -1)} className="h-8 w-8 rounded-lg ring-1 ring-line disabled:opacity-25" aria-label="Wcześniej">←</button>
-              <button disabled={i === list.length - 1} onClick={() => move(i, 1)} className="h-8 w-8 rounded-lg ring-1 ring-line disabled:opacity-25" aria-label="Dalej">→</button>
-              <button onClick={() => setAdmin({ gallery: list.filter((_, j) => j !== i) })} className="ml-auto px-1 text-muted hover:text-ember">Usuń</button>
+          <div
+            key={`${i}-${p.src.slice(-24)}`}
+            draggable
+            onDragStart={() => setDrag(i)}
+            onDragOver={(e) => { e.preventDefault(); setOver(i); }}
+            onDragLeave={() => setOver(null)}
+            onDrop={() => { if (drag !== null) moveTo(drag, i); setDrag(null); setOver(null); }}
+            onDragEnd={() => { setDrag(null); setOver(null); }}
+            className={`cursor-grab rounded-2xl bg-paper p-2 ring-1 transition active:cursor-grabbing ${over === i && drag !== i ? "ring-2 ring-ember" : "ring-line"} ${drag === i ? "opacity-40" : ""}`}
+          >
+            <div className="relative">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={p.video ? p.poster : photoUrl(p.src, asset, true)} alt="" draggable={false} className="aspect-square w-full rounded-xl object-cover" />
+              {p.video && <span className="absolute left-2 top-2 rounded-full bg-ink/70 px-2 py-0.5 text-xs font-semibold text-cream">▶ wideo</span>}
+              <span className="absolute right-2 top-2 rounded-full bg-paper/90 px-2 py-0.5 text-xs font-semibold">{i + 1}</span>
+            </div>
+            <div className="mt-2 flex items-center gap-1 text-xs">
+              <button disabled={i === 0} onClick={() => moveTo(i, 0)} className="rounded-lg px-2 py-1.5 ring-1 ring-line disabled:opacity-25" title="Przenieś na początek">⇤ Początek</button>
+              <button disabled={i === list.length - 1} onClick={() => moveTo(i, list.length - 1)} className="rounded-lg px-2 py-1.5 ring-1 ring-line disabled:opacity-25" title="Przenieś na koniec">Koniec ⇥</button>
+              <button onClick={() => remove(i)} className="ml-auto px-1 text-muted hover:text-ember">Usuń</button>
             </div>
           </div>
         ))}
       </div>
-      <p className="mt-4 text-xs text-muted">W demo nowe zdjęcia zapisują się tylko w tej przeglądarce. W pełnej wersji trafiają na serwer i są automatycznie zmniejszane.</p>
+      <p className="mt-4 text-xs text-muted">
+        W demo pliki zapisują się tylko w tej przeglądarce. W pełnej wersji trafiają na serwer: zdjęcia są zmniejszane i zapisywane w WebP, filmy kompresowane do 720p.
+      </p>
     </Page>
   );
 }
@@ -1110,7 +1203,7 @@ function ExportView({ from }: { from: string }) {
   function download() {
     const rows = [["Data", "Przyjazd", "Do", "Goście", "Dodatki", "Do zapłaty na miejscu", "Zadatek", "Gość", "Telefon", "Źródło"]];
     for (const b of list) {
-      rows.push([b.date, fmtHour(b.start), fmtHour(b.end), String(b.guests), extrasShort(b), due(b), b.status === "paid" ? "opłacony" : "nieopłacony", b.name, b.phone, b.source === "phone" ? "telefon" : "online"]);
+      rows.push([b.date, fmtHour(b.start), fmtHour(b.end), String(b.guests), extrasShort(b), due(b), b.status === "paid" ? "opłacony" : "nieopłacony", b.name, b.phone, b.source === "phone" ? "ręczna" : "online"]);
     }
     const csv = "\uFEFF" + rows.map((r) => r.map((c) => `"${c.replace(/"/g, '""')}"`).join(";")).join("\n");
     const a = document.createElement("a");

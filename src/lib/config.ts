@@ -58,7 +58,7 @@ export const ADDONS: Addon[] = [
   { id: "witki-brzoza", name: "Witki brzozowe", price: 50, unit: "szt.", short: "brzoza", ru: "Берёзовый веник", en: "Birch whisk" },
   { id: "witki-dab", name: "Witki dębowe", price: 50, unit: "szt.", short: "dąb", ru: "Дубовый веник", en: "Oak whisk" },
   { id: "witki-eukaliptus", name: "Witki eukaliptusowe", price: 50, unit: "szt.", short: "eukaliptus", ru: "Эвкалиптовый веник", en: "Eucalyptus whisk" },
-  { id: "grill", name: "Rozpalenie grilla + węgiel", price: 40, unit: "usł.", hint: "Grill sam w sobie jest bezpłatny", max: 1, short: "grill", ru: "Розжиг гриля + уголь", en: "Grill lit + charcoal" },
+  { id: "grill", name: "Rozpalenie grilla + węgiel", price: 40, unit: "usł.", hint: "Grill sam w sobie jest bezpłatny", max: 1, short: "grill", ru: "Разожжём гриль + уголь", en: "Grill lighting + charcoal" },
   { id: "parmistrz", name: "Ceremonia z parmistrzem", price: null, unit: "rez.", max: 1, short: "parowanie", ru: "Парение с пармастером", en: "Steam ceremony with a banya master" },
 ];
 export const PARMISTRZ_PRICE = { first: 90, next: 40 };
@@ -72,7 +72,7 @@ export const INCLUDED_I18N = {
 };
 export const BRING_I18N = {
   pl: BRING,
-  ru: ["Полотенце", "Напитки", "Еду", "Купальник*"],
+  ru: ["Полотенце", "Напитки", "Еду", "Купальник или плавки*"],
   en: ["Towel", "Drinks", "Food", "Swimwear*"],
 };
 

@@ -50,30 +50,30 @@ const T: Record<Lang, {
   ru: {
     metaTitle: "Цены — The Bania Вроцлав",
     metaDesc: "Цены на баню на дровах во Вроцлаве: от 200 zł/час за всю баню до 6 человек, горячий чан 150 zł/час, веники 50 zł. С 3-го часа −50%.",
-    eyebrow: "Предложение", title: "Цены.", intro: "Вы платите за всю баню, а не за человека. Без скрытых платежей.",
+    eyebrow: "Сколько стоит", title: "Цены.", intro: "Вы платите за всю баню, а не за человека. Без скрытых платежей.",
     groups: [
       { id: "bania", art: "stove", title: "Баня.", sub: "Вся территория только для вас, до 6 человек", lines: [
         { name: "Понедельник — четверг", price: `${P.weekday} zł / час` },
         { name: "Пятница — воскресенье и праздники", price: `${P.weekend} zł / час` },
-        { name: "Каждый час начиная с третьего", note: `${half(P.weekday)} zł в будни, ${half(P.weekend)} zł в выходные`, price: "−50%" },
+        { name: "Каждый час, начиная с третьего", note: `${half(P.weekday)} zł в будни, ${half(P.weekend)} zł в выходные`, price: "−50%" },
       ], foot: "Минимум 2 часа, ежедневно 12:00–00:00." },
       { id: "beczka", art: "tub", title: "Горячий чан.", sub: "Вода 40°C, 20 форсунок гидромассажа", lines: [
         { name: "Час", price: `${P.tubPerHour} zł / час` },
-        { name: "Каждый час начиная с третьего", note: `${half(P.tubPerHour)} zł`, price: "−50%" },
+        { name: "Каждый час, начиная с третьего", note: `${half(P.tubPerHour)} zł`, price: "−50%" },
       ], foot: "Только в дополнение к бане, минимум 2 часа." },
       { id: "dodatki", art: "venik", title: "Дополнительно.", sub: "Выбираются при бронировании", lines: [
         { name: "Берёзовый веник", price: "50 zł / шт." },
         { name: "Дубовый веник", price: "50 zł / шт." },
         { name: "Эвкалиптовый веник", price: "50 zł / шт." },
         { name: "Гриль", note: "разжигаете сами", price: "0 zł" },
-        { name: "Розжиг гриля + уголь", note: "все принадлежности на месте", price: "40 zł" },
+        { name: "Разожжём гриль + уголь", note: "все принадлежности на месте", price: "40 zł" },
         { name: "Парение с пармастером", note: `1 человек · каждый следующий заход ${PARMISTRZ_PRICE.next} zł · оплата на месте`, price: `${PARMISTRZ_PRICE.first} zł` },
       ] },
       { id: "goscie", art: "lady", title: "Большая компания.", sub: `До ${CONFIG.maxGuests} человек`, lines: [
         { name: "Каждый гость сверх 6", note: "считаем на месте по фактическому числу гостей", price: `${CONFIG.extraGuestPerHour} zł / час` },
       ] },
     ],
-    included: "Входит в цену.", bring: "Взять с собой.", swim: "Купальник — если будете в горячем чане.",
+    included: "Входит в цену.", bring: "Взять с собой.", swim: "Купальник или плавки — если пойдёте в горячий чан.",
     example: "Пример.", exampleSub: "4 часа в субботу, 6 человек", h12: "1-й и 2-й час", h34: "3-й и 4-й час (−50%)", total: "Итого",
     tubExtra: `+ горячий чан на 2 часа: ${2 * P.tubPerHour} zł`,
     deposit: `Задаток ${CONFIG.deposit} zł.`, depositText: "Вносится при бронировании, остальное — на месте. Задаток не возвращается.",
@@ -82,27 +82,27 @@ const T: Record<Lang, {
   en: {
     metaTitle: "Prices — The Bania Wrocław",
     metaDesc: "Prices of a wood-fired banya in Wrocław: from 200 zł/h for the whole place for up to 6 people, hot tub 150 zł/h, whisks 50 zł. −50% from the 3rd hour.",
-    eyebrow: "Offer", title: "Prices.", intro: "You pay for the whole place, not per person. No hidden fees.",
+    eyebrow: "What it costs", title: "Prices.", intro: "You pay for the whole place, not per person. No hidden fees.",
     groups: [
       { id: "bania", art: "stove", title: "Banya.", sub: "The whole place exclusively for you, up to 6 people", lines: [
         { name: "Monday — Thursday", price: `${P.weekday} zł / hour` },
         { name: "Friday — Sunday & holidays", price: `${P.weekend} zł / hour` },
-        { name: "Every hour from the third", note: `${half(P.weekday)} zł on weekdays, ${half(P.weekend)} zł at weekends`, price: "−50%" },
+        { name: "Each hour from the 3rd onwards", note: `${half(P.weekday)} zł on weekdays, ${half(P.weekend)} zł at weekends`, price: "−50%" },
       ], foot: "Minimum 2 hours, daily 12:00–00:00." },
       { id: "beczka", art: "tub", title: "Hot tub.", sub: "40°C water, 20 hydromassage jets", lines: [
         { name: "Hour", price: `${P.tubPerHour} zł / hour` },
-        { name: "Every hour from the third", note: `${half(P.tubPerHour)} zł`, price: "−50%" },
+        { name: "Each hour from the 3rd onwards", note: `${half(P.tubPerHour)} zł`, price: "−50%" },
       ], foot: "Only as an add-on to the banya, minimum 2 hours." },
       { id: "dodatki", art: "venik", title: "Extras.", sub: "Chosen when booking", lines: [
         { name: "Birch whisk", price: "50 zł / pc." },
         { name: "Oak whisk", price: "50 zł / pc." },
         { name: "Eucalyptus whisk", price: "50 zł / pc." },
         { name: "Grill", note: "you light it yourselves", price: "0 zł" },
-        { name: "Grill lit + charcoal", note: "all tools on site", price: "40 zł" },
+        { name: "Grill lighting + charcoal", note: "all tools on site", price: "40 zł" },
         { name: "Steam ceremony with a banya master", note: `1 person · each next round ${PARMISTRZ_PRICE.next} zł · paid on site`, price: `${PARMISTRZ_PRICE.first} zł` },
       ] },
       { id: "goscie", art: "lady", title: "Bigger group.", sub: `Up to ${CONFIG.maxGuests} people`, lines: [
-        { name: "Each person above 6", note: "counted on site by the actual number of guests", price: `${CONFIG.extraGuestPerHour} zł / hour` },
+        { name: "Each guest above 6", note: "charged on site for the actual number of guests", price: `${CONFIG.extraGuestPerHour} zł / hour` },
       ] },
     ],
     included: "Included.", bring: "Bring with you.", swim: "Swimwear — if you use the hot tub.",

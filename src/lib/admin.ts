@@ -5,7 +5,7 @@ import { PHOTOS, type Photo } from "./gallery";
 export type NotifyEvent = "www" | "phone" | "paid" | "cancel" | "move";
 export const NOTIFY_EVENTS: { id: NotifyEvent; label: string }[] = [
   { id: "www", label: "Nowa rezerwacja online" },
-  { id: "phone", label: "Nowa rezerwacja telefoniczna" },
+  { id: "phone", label: "Nowa rezerwacja ręczna" },
   { id: "paid", label: "Zadatek opłacony" },
   { id: "cancel", label: "Anulowanie" },
   { id: "move", label: "Zmiana terminu" },
@@ -77,7 +77,7 @@ export const TEMPLATE_VARS: Record<string, string> = {
   na_miejscu: "do zapłaty na miejscu (+ parowanie, jeśli wybrane)",
   dodatki: "wybrane dodatki",
   mapa: "link do Google Maps",
-  link: "link do płatności (tylko rezerwacja telefoniczna)",
+  link: "link do płatności (tylko rezerwacja ręczna)",
 };
 
 export function fillTemplate(t: string, vars: Record<string, string>) {

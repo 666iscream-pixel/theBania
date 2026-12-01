@@ -2,10 +2,9 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { CONFIG } from "@/lib/config";
 import { addDays, daysShort, fmtDateShort, fromKey, monthName, todayKey, toKey } from "@/lib/dates";
 import { horizonDays } from "@/lib/admin";
-import { dayOpen, daySlots } from "@/lib/slots";
+import { dayFreeStarts, dayOpen } from "@/lib/slots";
 import { useDemo } from "@/lib/store";
 import { lp, type Lang } from "@/lib/i18n";
 import { useLang } from "@/lib/useLang";
@@ -53,9 +52,8 @@ export function HeroBooking() {
     router.push(`${lp(lang, "/rezerwacja")}?${picked ? `d=${picked}&` : ""}h=${hours}`);
   }
 
-  // Czy w danym dniu jest cokolwiek wolnego (min. 2 h) — pełne dni przekreślamy.
-  const free = (d: string) =>
-    daySlots({ date: d, duration: CONFIG.minHours, bookings: bookingsFor(d), now, season: settings.season, keepEvening: settings.keepEvening }).some((s) => s.ok);
+  // Czy w danym dniu jest cokolwiek wolnego (przy dowolnej długości) — pełne dni przekreślamy.
+  const free = (d: string) => dayFreeStarts({ date: d, bookings: bookingsFor(d), now, season: settings.season, keepEvening: settings.keepEvening }) > 0;
 
   return (
     <form onSubmit={go} className="flex flex-col gap-2 rounded-[1.75rem] bg-paper p-2 shadow-xl shadow-ink/5 ring-1 ring-line sm:flex-row sm:items-stretch">

@@ -9,7 +9,7 @@ export type Booking = {
   start: number;
   end: number;
   status: BookingStatus;
-  source: "www" | "phone";
+  source: "www" | "phone"; // "phone" = rezerwacja ręczna, wpisana przez obsługę
   name: string;
   phone: string;
   guests: number;
