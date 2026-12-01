@@ -31,7 +31,8 @@ export type AdminSettings = {
   formsEmail: string;
   gallery: Photo[];
   cms: { about: string; careers: string; rules: string };
-  pin: string;
+  pin: string; // PIN właściciela
+  managerPin: string; // PIN wejścia do panelu (menedżer)
 };
 
 export const ADMIN_DEFAULTS: AdminSettings = {
@@ -64,6 +65,7 @@ export const ADMIN_DEFAULTS: AdminSettings = {
     rules: "Przed wejściem do bani weź ciepły prysznic bez mydła. …",
   },
   pin: "1234",
+  managerPin: "1234",
 };
 
 export const horizonDays = (s: Pick<AdminSettings, "horizonMonths">) => Math.round(s.horizonMonths * 30.5);

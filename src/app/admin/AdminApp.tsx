@@ -49,13 +49,49 @@ function statusOf(b: Booking): Status {
 const HOUR_PX = 44;
 
 export function AdminApp() {
-  const { ready } = useDemo();
-  return ready ? <AdminInner /> : <div className="py-32 text-center text-muted">Ładowanie…</div>;
+  const { ready, admin } = useDemo();
+  const [role, setRole] = useState<Role | null>(null);
+  if (!ready) return <div className="py-32 text-center text-muted">Ładowanie…</div>;
+  if (!role) return <Login onOk={setRole} managerPin={admin.managerPin} ownerPin={admin.pin} />;
+  return <AdminInner initialRole={role} onLogout={() => setRole(null)} />;
 }
 
-function AdminInner() {
+// Wejście do panelu: PIN menedżera otwiera kalendarz, PIN właściciela (jeśli inny) — od razu pełny dostęp.
+function Login({ managerPin, ownerPin, onOk }: { managerPin: string; ownerPin: string; onOk: (r: Role) => void }) {
+  const [v, setV] = useState("");
+  const [err, setErr] = useState(false);
+  return (
+    <div className="flex min-h-screen items-center justify-center bg-[#f6efe7] p-4">
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (v === managerPin) onOk("manager");
+          else if (v === ownerPin) onOk("super");
+          else setErr(true);
+        }}
+        className="w-full max-w-xs rounded-[1.75rem] bg-paper p-7 text-center shadow-xl ring-1 ring-line"
+      >
+        <div className="flex justify-center"><Logo size={72} /></div>
+        <h1 className="mt-3 font-display text-2xl">Panel The Bania</h1>
+        <p className="mt-1 text-sm text-muted">Wpisz PIN, aby wejść</p>
+        <input
+          autoFocus
+          type="password"
+          inputMode="numeric"
+          value={v}
+          onChange={(e) => { setV(e.target.value); setErr(false); }}
+          className="mt-4 w-full rounded-xl border border-line bg-cream px-3 py-3 text-center font-mono text-2xl tracking-[0.5em]"
+        />
+        {err && <p className="mt-2 text-sm text-ember">Nieprawidłowy PIN</p>}
+        <button className="mt-4 w-full rounded-full bg-ink py-3 font-bold text-peach">Wejdź</button>
+      </form>
+    </div>
+  );
+}
+
+function AdminInner({ initialRole, onLogout }: { initialRole: Role; onLogout: () => void }) {
   const { now, admin } = useDemo();
-  const [role, setRole] = useState<Role>("manager");
+  const [role, setRole] = useState<Role>(initialRole);
   const [pinAsk, setPinAsk] = useState(false);
   const [view, setView] = useState<View>("calendar");
   const [mode, setMode] = useState<CalMode>("week");
@@ -97,7 +133,8 @@ function AdminInner() {
           ))}
           {role === "manager" && <p className="px-3 pt-3 text-xs text-muted">🔒 Ustawienia, ceny i kody dostępne po wpisaniu PIN-u właściciela.</p>}
         </nav>
-        <div className="mt-auto pt-8">
+        <div className="mt-auto space-y-2 pt-8">
+          <button onClick={onLogout} className="block text-xs font-semibold text-muted hover:text-ink">Wyloguj</button>
           <Link href="/" className="block text-xs text-muted underline">← Strona główna</Link>
         </div>
       </aside>
@@ -1161,11 +1198,13 @@ function SettingsView() {
         <TextField label="Bank" value={bank.bank} onChange={(v) => setAdmin({ bank: { ...bank, bank: v } })} placeholder="np. mBank" />
       </div>
 
-      <h2 className="mt-10 font-display text-2xl">PIN właściciela</h2>
-      <p className="mt-1 text-sm text-muted">Menedżer widzi tylko kalendarz. Do ustawień, cen i kodów potrzebny jest ten PIN.</p>
-      <div className="mt-3 max-w-xs">
-        <TextField label="PIN" value={admin.pin} onChange={(v) => setAdmin({ pin: v.replace(/\D/g, "").slice(0, 6) })} />
+      <h2 className="mt-10 font-display text-2xl">Dostęp do panelu</h2>
+      <p className="mt-1 text-sm text-muted">PIN menedżera otwiera panel (kalendarz i raport). PIN właściciela odblokowuje ustawienia, ceny i bony. Od 4 do 6 cyfr.</p>
+      <div className="mt-3 grid max-w-md gap-4 sm:grid-cols-2">
+        <TextField label="PIN menedżera" value={admin.managerPin} onChange={(v) => setAdmin({ managerPin: v.replace(/\D/g, "").slice(0, 6) })} />
+        <TextField label="PIN właściciela" value={admin.pin} onChange={(v) => setAdmin({ pin: v.replace(/\D/g, "").slice(0, 6) })} />
       </div>
+      {(admin.managerPin.length < 4 || admin.pin.length < 4) && <p className="mt-2 text-sm text-ember">PIN musi mieć co najmniej 4 cyfry.</p>}
     </Page>
   );
 }
@@ -1180,10 +1219,10 @@ function UsersView() {
         </div>
         <div className="p-4">
           <div className="font-semibold">Menedżer</div>
-          <p className="text-sm text-muted">Tylko kalendarz: podgląd, rezerwacje ręczne, edycja, przeniesienie, anulowanie, blokady techniczne. Reszta zablokowana PIN-em.</p>
+          <p className="text-sm text-muted">Kalendarz i raport: podgląd, rezerwacje ręczne, edycja, przeniesienie, anulowanie, blokady techniczne. Wchodzi PIN-em menedżera.</p>
         </div>
       </div>
-      <p className="mt-3 text-xs text-muted">W pełnej wersji: osobne loginy, hasła szyfrowane, panel pod niepublicznym adresem bez linków ze strony.</p>
+      <p className="mt-3 text-sm text-muted">PIN-y zmienisz w „Rezerwacje i płatności” → „Dostęp do panelu”.</p>
     </Page>
   );
 }
@@ -1291,7 +1330,6 @@ function PinModal({ pin, onOk, onClose }: { pin: string; onOk: () => void; onClo
       >
         <div className="text-3xl">🔒</div>
         <h2 className="mt-2 font-display text-2xl">PIN właściciela</h2>
-        <p className="mt-1 text-xs text-muted">Demo: 1234</p>
         <input
           autoFocus
           inputMode="numeric"
