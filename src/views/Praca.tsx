@@ -4,8 +4,10 @@ import { useState } from "react";
 import { PageShell } from "@/components/PageShell";
 import type { Lang } from "@/lib/i18n";
 import { CmsRich } from "@/components/Cms";
+import { useDemo } from "@/lib/store";
+import { PRACA_FIELDS } from "@/lib/rich";
 
-const T = {
+export const PRACA_T = {
   pl: {
     eyebrow: "Praca", title: "Dołącz do zespołu.", intro: "Szukamy ludzi, którzy kochają banię tak jak my. Zobacz aktualne oferty i napisz do nas.",
     where: "Wrocław · elastyczny grafik", job: "Parmistrz / parmistrzyni",
@@ -33,7 +35,7 @@ const T = {
 };
 
 export function Praca({ lang }: { lang: Lang }) {
-  const t = T[lang];
+  const t = usePracaTexts(lang);
   const [sent, setSent] = useState(false);
   const [file, setFile] = useState("");
   return (
@@ -92,4 +94,17 @@ function Field({ label, placeholder }: { label: string; placeholder?: string }) 
       <input required placeholder={placeholder} className="mt-1 w-full rounded-xl border border-line bg-paper px-3 py-2" />
     </label>
   );
+}
+
+// Teksty strony „Praca” z nadpisaniami z panelu („praca.<pole>.<język>”).
+function usePracaTexts(lang: Lang) {
+  const { ready, admin } = useDemo();
+  const base = PRACA_T[lang];
+  if (!ready) return base;
+  const out = { ...base } as Record<string, unknown>;
+  for (const f of PRACA_FIELDS) {
+    const v = admin.cms[`praca.${f.key}.${lang}`];
+    if (v?.trim()) out[f.key] = v;
+  }
+  return out as typeof base;
 }

@@ -14,7 +14,8 @@ import { daySlots } from "@/lib/slots";
 import { useDemo } from "@/lib/store";
 import { Logo } from "@/components/Logo";
 import { HOME_FIELDS, homeDefault } from "@/lib/homeTexts";
-import { readFaq, richDefault, richId, SITE_KEYS, type FaqItem } from "@/lib/rich";
+import { PRACA_FIELDS, readFaq, richDefault, richId, SITE_KEYS, type FaqItem } from "@/lib/rich";
+import { PRACA_T } from "@/views/Praca";
 import { RichEditor } from "@/components/RichEditor";
 import { LANGS, lp, type Lang } from "@/lib/i18n";
 
@@ -1275,9 +1276,20 @@ function ContentView() {
       )}
 
       {page === "careers" && (
-        <div className="mt-5 text-sm font-medium">
+        <div className="mt-5 space-y-4 text-sm font-medium">
+          {PRACA_FIELDS.map((f) => {
+            const id = `praca.${f.key}.${lang}`;
+            return (
+              <label key={id} className="block">
+                <span className="flex items-center justify-between gap-3">{f.label}{reset(id)}</span>
+                <input value={draft[id] ?? PRACA_T[lang][f.key]} onChange={(e) => set(id, e.target.value)} className="mt-1 w-full rounded-xl border border-line bg-paper px-3 py-2 text-sm" />
+              </label>
+            );
+          })}
+          <div>
           <div className="flex items-center justify-between gap-3">Oferta pracy (opis i obowiązki){reset(richId("job", lang))}</div>
           <RichEditor key={`job-${lang}`} value={draft[richId("job", lang)] ?? richDefault("job", lang)} onChange={(v) => set(richId("job", lang), v)} minHeight={220} />
+          </div>
         </div>
       )}
 

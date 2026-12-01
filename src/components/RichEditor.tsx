@@ -1,22 +1,32 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { EditorContent, useEditor, type Editor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 
 // Edytor wizualny jak w zwykłym edytorze tekstu: pogrubienie, kursywa, nagłówek, listy, linki.
 export function RichEditor({ value, onChange, minHeight = 140 }: { value: string; onChange: (html: string) => void; minHeight?: number }) {
+  // Edytor po wczytaniu sam porządkuje HTML — to nie jest zmiana. Zapisujemy tylko to, co zmienił człowiek.
+  const base = useRef("");
   const editor = useEditor({
     extensions: [StarterKit.configure({ heading: { levels: [3] }, code: false, codeBlock: false, link: { openOnClick: false, autolink: true } })],
     content: value,
     immediatelyRender: false,
-    onUpdate: ({ editor }) => onChange(editor.getHTML()),
+    onCreate: ({ editor }) => {
+      base.current = editor.getHTML();
+    },
+    onUpdate: ({ editor }) => {
+      const html = editor.getHTML();
+      if (html !== base.current) onChange(html);
+    },
     editorProps: { attributes: { class: "rich px-3 py-2.5 outline-none", style: `min-height:${minHeight}px` } },
   });
 
   // „Anuluj” i „Przywróć oryginał” zmieniają wartość z zewnątrz — wtedy podmieniamy treść edytora.
   useEffect(() => {
-    if (editor && value !== editor.getHTML()) editor.commands.setContent(value, { emitUpdate: false });
+    if (!editor || value === editor.getHTML()) return;
+    editor.commands.setContent(value, { emitUpdate: false });
+    base.current = editor.getHTML();
   }, [value, editor]);
 
   return (

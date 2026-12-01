@@ -37,3 +37,11 @@ export function readFaq(cms: Record<string, string>, lang: Lang): FaqItem[] {
 
 // Dane kontaktowe wspólne dla całej strony (nagłówek, stopka, kontakt).
 export const SITE_KEYS = { phone: "site.phone", address: "site.address" } as const;
+
+// Krótkie teksty strony „Praca” edytowane w panelu nad opisem oferty.
+export const PRACA_FIELDS = [
+  { key: "title", label: "Tytuł strony" },
+  { key: "intro", label: "Wstęp pod tytułem" },
+  { key: "where", label: "Miejsce i grafik (nad stanowiskiem)" },
+  { key: "job", label: "Stanowisko" },
+] as const;
