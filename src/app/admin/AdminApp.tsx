@@ -14,6 +14,7 @@ import { daySlots } from "@/lib/slots";
 import { useDemo } from "@/lib/store";
 import { Logo } from "@/components/Logo";
 import { CMS_FIELDS, cmsDefault } from "@/lib/content";
+import { HOME_FIELDS, homeDefault } from "@/lib/homeTexts";
 import { LANGS, lp, type Lang } from "@/lib/i18n";
 
 type Role = "super" | "manager";
@@ -1148,12 +1149,66 @@ function GalleryView() {
   );
 }
 
+// Edytor tekstów strony głównej: pola pogrupowane jak sekcje na stronie.
+function HomeEditor({ lang, cms, set }: { lang: Lang; cms: Record<string, string>; set: (id: string, v: string | null) => void }) {
+  const input = "mt-1 w-full rounded-xl border border-line bg-paper px-3 py-2 text-sm";
+  return (
+    <div className="mt-5 space-y-8">
+      {HOME_FIELDS.map((g) => (
+        <section key={g.group} className="rounded-2xl bg-paper/60 p-4 ring-1 ring-line">
+          <h2 className="font-display text-xl">{g.group}</h2>
+          <div className="mt-3 space-y-4">
+            {g.items.map((f) => {
+              const id = `home.${f.key}.${lang}`;
+              const value = cms[id] ?? homeDefault(lang, f.key);
+              const reset = id in cms && (
+                <button type="button" onClick={() => set(id, null)} className="text-xs font-normal text-muted underline hover:text-ink">Przywróć oryginał</button>
+              );
+              if (f.kind === "pairs") {
+                let items: [string, string][] = [];
+                try {
+                  items = JSON.parse(value);
+                } catch {}
+                const update = (n: number, side: 0 | 1, v: string) =>
+                  set(id, JSON.stringify(items.map((it, m) => (m === n ? (side === 0 ? [v, it[1]] : [it[0], v]) : it))));
+                return (
+                  <div key={id} className="text-sm font-medium">
+                    <div className="flex items-center justify-between gap-3">{f.label}{reset}</div>
+                    <div className="mt-1 space-y-2">
+                      {items.map(([a, b], n) => (
+                        <div key={n} className="grid gap-2 sm:grid-cols-[1fr_2fr]">
+                          <input aria-label={f.pair?.[0]} value={a} onChange={(e) => update(n, 0, e.target.value)} className={input} />
+                          <input aria-label={f.pair?.[1]} value={b} onChange={(e) => update(n, 1, e.target.value)} className={input} />
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                );
+              }
+              return (
+                <label key={id} className="block text-sm font-medium">
+                  <span className="flex items-center justify-between gap-3">{f.label}{reset}</span>
+                  {f.kind === "line" ? (
+                    <input value={value} onChange={(e) => set(id, e.target.value)} className={input} />
+                  ) : (
+                    <textarea rows={f.kind === "paras" ? 8 : 3} value={value} onChange={(e) => set(id, e.target.value)} className={`${input} leading-relaxed`} />
+                  )}
+                </label>
+              );
+            })}
+          </div>
+        </section>
+      ))}
+    </div>
+  );
+}
+
 function ContentView() {
   const { admin, setAdmin } = useDemo();
-  const [page, setPage] = useState<"about" | "careers" | "rules">("about");
+  const [page, setPage] = useState<"home" | "careers" | "rules">("home");
   const [lang, setLang] = useState<Lang>("pl");
-  const pages = { about: "O nas", careers: "Praca", rules: "Regulamin i FAQ" } as const;
-  const links = { about: "/#o-nas", careers: "/praca", rules: "/regulamin" } as const;
+  const pages = { home: "Strona główna", careers: "Praca", rules: "Regulamin i FAQ" } as const;
+  const links = { home: "/", careers: "/praca", rules: "/regulamin" } as const;
   const set = (id: string, v: string | null) => {
     const next = { ...admin.cms };
     if (v === null) delete next[id];
@@ -1175,6 +1230,7 @@ function ContentView() {
         </div>
         <Link href={lp(lang, links[page])} target="_blank" className="ml-auto text-sm font-semibold underline">Zobacz na stronie →</Link>
       </div>
+      {page === "home" && <HomeEditor lang={lang} cms={admin.cms} set={set} />}
       <div className="mt-5 space-y-6">
         {CMS_FIELDS.filter((f) => f.page === page).map((f) => {
           const id = `${f.key}.${lang}`;

@@ -131,8 +131,7 @@ export const CONTENT = {
 export type CmsKey = "about" | "job" | "duties" | "bania" | "balia" | "faq";
 
 // Pola w panelu: strona, nazwa i podpowiedź, jak pisać.
-export const CMS_FIELDS: { key: CmsKey; page: "about" | "careers" | "rules"; label: string; hint: string }[] = [
-  { key: "about", page: "about", label: "„Witamy w The Bania” na stronie głównej", hint: "Akapity oddzielaj pustą linią." },
+export const CMS_FIELDS: { key: CmsKey; page: "careers" | "rules"; label: string; hint: string }[] = [
   { key: "job", page: "careers", label: "Opis oferty pracy", hint: "" },
   { key: "duties", page: "careers", label: "Obowiązki", hint: "Każdy punkt w osobnej linii." },
   { key: "bania", page: "rules", label: "Regulamin bani", hint: "Każda zasada w osobnej linii — numeracja doda się sama." },

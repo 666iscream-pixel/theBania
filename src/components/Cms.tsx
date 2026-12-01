@@ -4,12 +4,19 @@ import Link from "next/link";
 import { cmsDefault, faqItems, lines, paragraphs, type CmsKey } from "@/lib/content";
 import { lp, type Lang } from "@/lib/i18n";
 import { useDemo } from "@/lib/store";
+import { mergeHome } from "@/lib/homeTexts";
 
 // Tekst z panelu („Treści strony”), a jeśli nikt go nie zmieniał — wersja domyślna.
 export function useCmsText(key: CmsKey, lang: Lang) {
   const { ready, admin } = useDemo();
   const own = ready ? admin.cms[`${key}.${lang}`] : undefined;
   return own?.trim() ? own : cmsDefault(key, lang);
+}
+
+// Wszystkie teksty strony głównej z uwzględnieniem zmian z panelu.
+export function useHomeTexts(lang: Lang) {
+  const { ready, admin } = useDemo();
+  return mergeHome(lang, ready ? admin.cms : {});
 }
 
 export function CmsParagraphs({ k, lang }: { k: CmsKey; lang: Lang }) {

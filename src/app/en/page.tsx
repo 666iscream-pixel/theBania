@@ -1,4 +1,5 @@
-import { Home, homeMeta } from "@/views/Home";
+import { Home } from "@/views/Home";
+import { homeMeta } from "@/lib/homeTexts";
 
 export const metadata = homeMeta("en");
 
