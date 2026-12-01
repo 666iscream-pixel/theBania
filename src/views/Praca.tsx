@@ -3,8 +3,7 @@
 import { useState } from "react";
 import { PageShell } from "@/components/PageShell";
 import type { Lang } from "@/lib/i18n";
-import { useCmsText } from "@/components/Cms";
-import { lines } from "@/lib/content";
+import { CmsRich } from "@/components/Cms";
 
 const T = {
   pl: {
@@ -35,8 +34,6 @@ const T = {
 
 export function Praca({ lang }: { lang: Lang }) {
   const t = T[lang];
-  const jobText = useCmsText("job", lang);
-  const duties = lines(useCmsText("duties", lang));
   const [sent, setSent] = useState(false);
   const [file, setFile] = useState("");
   return (
@@ -45,12 +42,7 @@ export function Praca({ lang }: { lang: Lang }) {
         <article className="rounded-[2rem] bg-paper p-8 ring-1 ring-line">
           <div className="text-sm font-semibold text-wood">{t.where}</div>
           <h2 className="mt-2 font-display text-3xl font-semibold">{t.job}</h2>
-          <p className="mt-4 text-muted">{jobText}</p>
-          <ul className="mt-6 space-y-2 text-sm">
-            {duties.map((x) => (
-              <li key={x} className="flex gap-2"><span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-ember" />{x}</li>
-            ))}
-          </ul>
+          <CmsRich k="job" lang={lang} className="rich-job mt-4 text-muted" />
         </article>
         <form onSubmit={(e) => { e.preventDefault(); setSent(true); }} className="rounded-[2rem] bg-peach p-8">
           <h2 className="font-display text-3xl font-semibold">{t.apply}</h2>

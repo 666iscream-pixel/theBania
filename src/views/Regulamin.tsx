@@ -2,7 +2,7 @@ import Link from "next/link";
 import { PageShell } from "@/components/PageShell";
 import { Art, type ArtName } from "@/components/Art";
 import { CONFIG } from "@/lib/config";
-import { CmsFaq, CmsRules } from "@/components/Cms";
+import { CmsFaq, CmsRules, SitePhone } from "@/components/Cms";
 import { lp, pageMeta, type Lang } from "@/lib/i18n";
 
 const D = CONFIG.deposit;
@@ -110,9 +110,9 @@ export function Regulamin({ lang }: { lang: Lang }) {
           </Section>
 
           <Section id={IDS[3]} art={ARTS[3]} title={t.titles[3]}>
-            <CmsFaq lang={lang} priceLink={t.priceLink} />
+            <CmsFaq lang={lang} />
             <p className="mt-6 text-muted">
-              {t.noAnswer} <a href={CONFIG.phoneHref} className="font-semibold text-ink underline underline-offset-2">{CONFIG.phone}</a> {t.or}{" "}
+              {t.noAnswer} <SitePhone className="font-semibold text-ink underline underline-offset-2" /> {t.or}{" "}
               <Link href={lp(lang, "/kontakt")} className="font-semibold text-ink underline underline-offset-2">{t.write}</Link>.
             </p>
           </Section>

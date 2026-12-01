@@ -4,6 +4,7 @@ import { lp, UI, type Lang } from "@/lib/i18n";
 import { Logo } from "./Logo";
 import { Socials } from "./Socials";
 import { StickyBook } from "./StickyBook";
+import { SiteAddress, SitePhone } from "./Cms";
 
 export function SiteFooter({ lang = "pl" }: { lang?: Lang }) {
   const t = UI[lang];
@@ -23,8 +24,8 @@ export function SiteFooter({ lang = "pl" }: { lang?: Lang }) {
         </div>
         <div className="text-sm">
           <div className="mb-3 font-display text-lg">{t.nav.contact}</div>
-          <p className="text-cream/80">{CONFIG.address}</p>
-          <a href={CONFIG.phoneHref} className="mt-1 block font-semibold hover:underline">{CONFIG.phone}</a>
+          <p className="text-cream/80"><SiteAddress /></p>
+          <SitePhone className="mt-1 block font-semibold hover:underline" />
           <p className="mt-1 text-cream/60">{t.hours}</p>
         </div>
         <div className="text-sm">

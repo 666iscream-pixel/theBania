@@ -8,7 +8,7 @@ import { Socials } from "@/components/Socials";
 import { NextSlot } from "@/components/NextSlot";
 import { Occasions } from "@/components/Occasions";
 import { HeroBooking } from "@/components/HeroBooking";
-import { useHomeTexts } from "@/components/Cms";
+import { SiteAddress, SitePhone, useHomeTexts } from "@/components/Cms";
 import { asset } from "@/lib/asset";
 import { CONFIG } from "@/lib/config";
 import { lp, type Lang } from "@/lib/i18n";
@@ -193,7 +193,7 @@ export function Home({ lang }: { lang: Lang }) {
                 {t.googleReviews}
               </a>
               <a href={CONFIG.instagram} target="_blank" rel="noreferrer" className="rounded-full border-2 border-cream/40 px-6 py-3 font-bold transition hover:bg-cream/10">
-                Instagram
+                {t.instagram}
               </a>
             </div>
           </div>
@@ -217,11 +217,11 @@ export function Home({ lang }: { lang: Lang }) {
             <dl className="mt-6 space-y-4 text-lg">
               <div>
                 <dt className="font-hand text-2xl text-moss">{t.address}</dt>
-                <dd>{CONFIG.address}</dd>
+                <dd><SiteAddress /></dd>
               </div>
               <div>
                 <dt className="font-hand text-2xl text-moss">{t.phone}</dt>
-                <dd><a href={CONFIG.phoneHref} className="font-bold hover:underline">{CONFIG.phone}</a></dd>
+                <dd><SitePhone className="font-bold hover:underline" /></dd>
               </div>
               <div>
                 <dt className="font-hand text-2xl text-moss">{t.hours}</dt>

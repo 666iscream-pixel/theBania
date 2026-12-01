@@ -4,6 +4,7 @@ import { SocialCards } from "@/components/Socials";
 import { CONFIG } from "@/lib/config";
 import { lp, pageMeta, type Lang } from "@/lib/i18n";
 import { ContactForm } from "@/app/kontakt/ContactForm";
+import { PhoneLink, SiteAddress, SitePhone } from "@/components/Cms";
 
 const ICON = {
   pin: "M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7Zm0 9.6A2.6 2.6 0 1 1 12 6.4a2.6 2.6 0 0 1 0 5.2Z",
@@ -46,8 +47,8 @@ export function Kontakt({ lang }: { lang: Lang }) {
   return (
     <PageShell lang={lang} art="bell" eyebrow={t.eyebrow} title={t.title} intro={t.intro}>
       <div className="grid divide-y divide-ink/10 rounded-[1.75rem] bg-peach md:grid-cols-3 md:divide-x md:divide-y-0">
-        <Item icon="pin" label={t.address} value={CONFIG.address} action={{ href: CONFIG.googleMaps, text: t.route, external: true }} />
-        <Item icon="phone" label={t.phone} value={CONFIG.phone} action={{ href: CONFIG.phoneHref, text: t.call }} />
+        <Item icon="pin" label={t.address} value={<SiteAddress />} action={{ href: CONFIG.googleMaps, text: t.route, external: true }} />
+        <Item icon="phone" label={t.phone} value={<SitePhone />} action={{ href: "tel", text: t.call }} />
         <Item icon="clock" label={t.hours} value={t.hoursText} action={{ href: lp(lang, "/rezerwacja"), text: t.book }} />
       </div>
 
@@ -79,7 +80,7 @@ export function Kontakt({ lang }: { lang: Lang }) {
   );
 }
 
-function Item({ icon, label, value, action }: { icon: keyof typeof ICON; label: string; value: string; action: { href: string; text: string; external?: boolean } }) {
+function Item({ icon, label, value, action }: { icon: keyof typeof ICON; label: string; value: React.ReactNode; action: { href: string; text: string; external?: boolean } }) {
   const ext = action.external ? { target: "_blank", rel: "noreferrer" } : {};
   return (
     <div className="flex items-start gap-4 p-6">
@@ -89,9 +90,13 @@ function Item({ icon, label, value, action }: { icon: keyof typeof ICON; label: 
       <div className="min-w-0">
         <p className="text-sm text-muted">{label}</p>
         <p className="font-bold">{value}</p>
-        <a href={action.href} {...ext} className="mt-1 inline-block text-sm font-semibold underline underline-offset-4 hover:no-underline">
-          {action.text} →
-        </a>
+        {action.href === "tel" ? (
+          <PhoneLink className="mt-1 inline-block text-sm font-semibold underline underline-offset-4 hover:no-underline">{action.text} →</PhoneLink>
+        ) : (
+          <a href={action.href} {...ext} className="mt-1 inline-block text-sm font-semibold underline underline-offset-4 hover:no-underline">
+            {action.text} →
+          </a>
+        )}
       </div>
     </div>
   );

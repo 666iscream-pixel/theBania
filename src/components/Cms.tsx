@@ -1,16 +1,58 @@
 "use client";
 
-import Link from "next/link";
-import { cmsDefault, faqItems, lines, paragraphs, type CmsKey } from "@/lib/content";
-import { lp, type Lang } from "@/lib/i18n";
+import DOMPurify from "dompurify";
+import { CONFIG } from "@/lib/config";
+import type { Lang } from "@/lib/i18n";
 import { useDemo } from "@/lib/store";
 import { mergeHome } from "@/lib/homeTexts";
+import { faqDefault, readFaq, richDefault, richId, SITE_KEYS, type RichKey } from "@/lib/rich";
 
-// Tekst z panelu („Treści strony”), a jeśli nikt go nie zmieniał — wersja domyślna.
-export function useCmsText(key: CmsKey, lang: Lang) {
+const ALLOWED = { ALLOWED_TAGS: ["p", "br", "strong", "b", "em", "i", "u", "s", "a", "ul", "ol", "li", "h3", "blockquote"], ALLOWED_ATTR: ["href", "target", "rel"] };
+
+// HTML z panelu — czyszczony z wszystkiego poza formatowaniem tekstu. Teksty domyślne są nasze, więc bez czyszczenia
+// (dzięki temu serwer i przeglądarka renderują to samo).
+export function RichText({ html, own, className = "" }: { html: string; own: boolean; className?: string }) {
+  const safe = own && typeof window !== "undefined" ? DOMPurify.sanitize(html, ALLOWED) : html;
+  return <div className={`rich ${className}`} dangerouslySetInnerHTML={{ __html: safe }} />;
+}
+
+export function useRich(key: RichKey, lang: Lang) {
   const { ready, admin } = useDemo();
-  const own = ready ? admin.cms[`${key}.${lang}`] : undefined;
-  return own?.trim() ? own : cmsDefault(key, lang);
+  const own = ready ? admin.cms[richId(key, lang)] : undefined;
+  return own ? { html: own, own: true } : { html: richDefault(key, lang), own: false };
+}
+
+export function CmsRich({ k, lang, className }: { k: RichKey; lang: Lang; className?: string }) {
+  const r = useRich(k, lang);
+  return <RichText html={r.html} own={r.own} className={className} />;
+}
+
+// Regulamin bani i beczki — ramka jak wcześniej, w środku sformatowany tekst (zwykle lista numerowana).
+export function CmsRules({ k, lang }: { k: "bania" | "balia"; lang: Lang }) {
+  return (
+    <div className="rounded-[1.5rem] bg-paper p-5 ring-1 ring-line sm:p-7">
+      <CmsRich k={k} lang={lang} className="rich-rules" />
+    </div>
+  );
+}
+
+export function CmsFaq({ lang }: { lang: Lang }) {
+  const { ready, admin } = useDemo();
+  const own = ready && !!admin.cms[richId("faq", lang)];
+  const items = own ? readFaq(admin.cms, lang) : faqDefault(lang);
+  return (
+    <div className="divide-y divide-line rounded-[1.5rem] bg-paper ring-1 ring-line">
+      {items.map((f, i) => (
+        <details key={`${i}-${f.q}`} className="group px-5 py-1">
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-4 font-bold [&::-webkit-details-marker]:hidden">
+            {f.q}
+            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-peach text-lg transition group-open:rotate-45" aria-hidden>+</span>
+          </summary>
+          <RichText html={f.a} own={own} className="pb-5 text-muted" />
+        </details>
+      ))}
+    </div>
+  );
 }
 
 // Wszystkie teksty strony głównej z uwzględnieniem zmian z panelu.
@@ -19,49 +61,23 @@ export function useHomeTexts(lang: Lang) {
   return mergeHome(lang, ready ? admin.cms : {});
 }
 
-export function CmsParagraphs({ k, lang }: { k: CmsKey; lang: Lang }) {
-  return paragraphs(useCmsText(k, lang)).map((p) => <p key={p}>{p}</p>);
+// Telefon i adres — jedna wartość dla całej strony.
+export function useContact() {
+  const { ready, admin } = useDemo();
+  const phone = (ready && admin.cms[SITE_KEYS.phone]?.trim()) || CONFIG.phone;
+  const address = (ready && admin.cms[SITE_KEYS.address]?.trim()) || CONFIG.address;
+  return { phone, phoneHref: `tel:${phone.replace(/[^\d+]/g, "")}`, address };
 }
 
-export function CmsLines({ k, lang }: { k: CmsKey; lang: Lang }) {
-  return lines(useCmsText(k, lang));
+export function SitePhone({ className }: { className?: string }) {
+  const c = useContact();
+  return <a href={c.phoneHref} className={className}>{c.phone}</a>;
 }
 
-// Numerowana lista zasad (regulamin bani i beczki).
-export function CmsRules({ k, lang }: { k: "bania" | "balia"; lang: Lang }) {
-  return (
-    <ol className="space-y-3 rounded-[1.5rem] bg-paper p-5 ring-1 ring-line sm:p-7">
-      {lines(useCmsText(k, lang)).map((r, i) => (
-        <li key={`${i}-${r}`} className="flex gap-3">
-          <span className="w-6 shrink-0 pt-px text-right font-display text-lg text-sand">{i + 1}.</span>
-          <span>{r}</span>
-        </li>
-      ))}
-    </ol>
-  );
+export function SiteAddress() {
+  return <>{useContact().address}</>;
 }
 
-export function CmsFaq({ lang, priceLink }: { lang: Lang; priceLink: string }) {
-  const items = faqItems(useCmsText("faq", lang));
-  return (
-    <div className="divide-y divide-line rounded-[1.5rem] bg-paper ring-1 ring-line">
-      {items.map(([q, a], i) => (
-        <details key={`${i}-${q}`} className="group px-5 py-1">
-          <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-4 font-bold [&::-webkit-details-marker]:hidden">
-            {q}
-            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-peach text-lg transition group-open:rotate-45" aria-hidden>+</span>
-          </summary>
-          <p className="pb-5 text-muted">
-            {a}
-            {i === items.length - 1 && (
-              <>
-                {" "}
-                <Link href={lp(lang, "/cennik")} className="font-semibold text-ink underline underline-offset-2">{priceLink}</Link>
-              </>
-            )}
-          </p>
-        </details>
-      ))}
-    </div>
-  );
+export function PhoneLink({ className, children }: { className?: string; children: React.ReactNode }) {
+  return <a href={useContact().phoneHref} className={className}>{children}</a>;
 }

@@ -68,6 +68,7 @@ export const HOME = {
     hoursText: "Codziennie 12:00–00:00, wyłącznie po rezerwacji",
     mapTitle: "The Bania na mapie Google",
     mapLink: "Opinie i dojazd w Google Maps",
+    instagram: "Instagram",
   },
   ru: {
     metaTitle: "The Bania Вроцлав — баня на дровах, аренда целиком",
@@ -132,6 +133,7 @@ export const HOME = {
     hoursText: "Ежедневно 12:00–00:00, только по брони",
     mapTitle: "The Bania на карте Google",
     mapLink: "Отзывы и маршрут в Google Maps",
+    instagram: "Instagram",
   },
   en: {
     metaTitle: "The Bania Wrocław — wood-fired banya for private hire",
@@ -196,6 +198,7 @@ export const HOME = {
     hoursText: "Daily 12:00–00:00, by booking only",
     mapTitle: "The Bania on Google Maps",
     mapLink: "Reviews and directions on Google Maps",
+    instagram: "Instagram",
   },
 };
 
@@ -210,13 +213,18 @@ export const HOME_FIELDS: { group: string; items: HomeField[] }[] = [
     { key: "eyebrow", label: "Napis nad tytułem", kind: "line" },
     { key: "h1", label: "Tytuł", kind: "line" },
     { key: "lead", label: "Opis pod tytułem", kind: "area" },
+    { key: "fromPrice", label: "Link do cennika", kind: "line" },
+    { key: "reviews", label: "Plakietka: opinie w Google", kind: "line" },
+    { key: "followers", label: "Plakietka: obserwujący", kind: "line" },
     { key: "hand", label: "Odręczny napis na zdjęciu", kind: "line" },
+    { key: "heroAlt", label: "Opis zdjęcia (dla Google i niewidomych)", kind: "line" },
   ] },
   { group: "O nas", items: [
     { key: "aboutEyebrow", label: "Napis nad tytułem", kind: "line" },
     { key: "aboutTitle", label: "Tytuł", kind: "line" },
     { key: "about", label: "Tekst (akapity oddzielaj pustą linią)", kind: "paras" },
     { key: "facts", label: "Krótkie fakty", kind: "pairs", pair: ["Nagłówek", "Opis"] },
+    { key: "inPrice", label: "Link pod faktami", kind: "line" },
   ] },
   { group: "Na miejscu", items: [
     { key: "visitEyebrow", label: "Napis nad tytułem", kind: "line" },
@@ -235,15 +243,27 @@ export const HOME_FIELDS: { group: string; items: HomeField[] }[] = [
     { key: "steps", label: "Kroki", kind: "pairs", pair: ["Krok", "Opis"] },
     { key: "bookCta", label: "Przycisk", kind: "line" },
   ] },
-  { group: "Galeria, opinie, FAQ", items: [
-    { key: "galleryTitle", label: "Tytuł galerii", kind: "line" },
-    { key: "trustTitle", label: "Opinie — tytuł", kind: "line" },
-    { key: "trust", label: "Opinie — tekst", kind: "area" },
-    { key: "faq", label: "Pasek FAQ", kind: "line" },
+  { group: "Galeria", items: [
+    { key: "galleryTitle", label: "Tytuł", kind: "line" },
+    { key: "galleryAll", label: "Przycisk", kind: "line" },
+  ] },
+  { group: "Opinie", items: [
+    { key: "trustTitle", label: "Tytuł", kind: "line" },
+    { key: "trust", label: "Tekst", kind: "area" },
+    { key: "googleReviews", label: "Przycisk Google", kind: "line" },
+    { key: "instagram", label: "Przycisk Instagram", kind: "line" },
+  ] },
+  { group: "Pasek FAQ", items: [
+    { key: "faq", label: "Tekst", kind: "line" },
+    { key: "faqCta", label: "Przycisk", kind: "line" },
   ] },
   { group: "Kontakt", items: [
     { key: "contact", label: "Tytuł", kind: "line" },
+    { key: "address", label: "Etykieta „Adres”", kind: "line" },
+    { key: "phone", label: "Etykieta „Telefon”", kind: "line" },
+    { key: "hours", label: "Etykieta „Godziny”", kind: "line" },
     { key: "hoursText", label: "Godziny otwarcia", kind: "line" },
+    { key: "mapLink", label: "Link pod mapą", kind: "line" },
   ] },
 ];
 

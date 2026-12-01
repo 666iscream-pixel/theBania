@@ -13,8 +13,9 @@ import { dueOnSite, zl } from "@/lib/pricing";
 import { daySlots } from "@/lib/slots";
 import { useDemo } from "@/lib/store";
 import { Logo } from "@/components/Logo";
-import { CMS_FIELDS, cmsDefault } from "@/lib/content";
 import { HOME_FIELDS, homeDefault } from "@/lib/homeTexts";
+import { readFaq, richDefault, richId, SITE_KEYS, type FaqItem } from "@/lib/rich";
+import { RichEditor } from "@/components/RichEditor";
 import { LANGS, lp, type Lang } from "@/lib/i18n";
 
 type Role = "super" | "manager";
@@ -1203,21 +1204,45 @@ function HomeEditor({ lang, cms, set }: { lang: Lang; cms: Record<string, string
   );
 }
 
+// Treści strony: zmiany są szkicem, dopóki nie klikniesz „Zapisz”. „Anuluj” przywraca to, co jest na stronie.
 function ContentView() {
   const { admin, setAdmin } = useDemo();
   const [page, setPage] = useState<"home" | "careers" | "rules">("home");
   const [lang, setLang] = useState<Lang>("pl");
+  const [draft, setDraft] = useState<Record<string, string>>(admin.cms);
+  const [saved, setSaved] = useState(false);
+  const dirty = JSON.stringify(draft) !== JSON.stringify(admin.cms);
   const pages = { home: "Strona główna", careers: "Praca", rules: "Regulamin i FAQ" } as const;
   const links = { home: "/", careers: "/praca", rules: "/regulamin" } as const;
   const set = (id: string, v: string | null) => {
-    const next = { ...admin.cms };
-    if (v === null) delete next[id];
-    else next[id] = v;
-    setAdmin({ cms: next });
+    setSaved(false);
+    setDraft((d) => {
+      const next = { ...d };
+      if (v === null) delete next[id];
+      else next[id] = v;
+      return next;
+    });
   };
+  const reset = (id: string) => id in draft && (
+    <button type="button" onClick={() => set(id, null)} className="text-xs font-normal text-muted underline hover:text-ink">Przywróć oryginał</button>
+  );
+
   return (
-    <Page title="Treści strony" sub="Zmiany od razu pojawiają się na stronie. Każdy język edytujesz osobno.">
-      <div className="flex flex-wrap items-center gap-2">
+    <div className="max-w-3xl">
+      <div className="sticky top-0 z-20 -mx-4 flex flex-wrap items-center justify-between gap-3 bg-[#f6efe7]/95 px-4 py-3 backdrop-blur sm:-mx-8 sm:px-8">
+        <div>
+          <h1 className="font-display text-4xl">Treści strony</h1>
+          <p className="text-sm text-muted">
+            {dirty ? <span className="font-semibold text-ember">Niezapisane zmiany — na stronie jeszcze ich nie ma.</span> : saved ? <span className="text-moss">✓ Zapisano — zmiany są na stronie.</span> : "Zmiany pojawią się na stronie po kliknięciu „Zapisz”."}
+          </p>
+        </div>
+        <div className="flex gap-2">
+          <button disabled={!dirty} onClick={() => setDraft(admin.cms)} className="rounded-xl px-4 py-2.5 font-semibold ring-1 ring-line disabled:opacity-30">Anuluj</button>
+          <button disabled={!dirty} onClick={() => { setAdmin({ cms: draft }); setSaved(true); }} className="rounded-xl bg-ink px-5 py-2.5 font-semibold text-cream disabled:opacity-30">Zapisz</button>
+        </div>
+      </div>
+
+      <div className="mt-4 flex flex-wrap items-center gap-2">
         <div className="flex gap-1 rounded-xl bg-paper p-1 text-sm font-semibold ring-1 ring-line">
           {(Object.keys(pages) as (keyof typeof pages)[]).map((k) => (
             <button key={k} onClick={() => setPage(k)} className={`rounded-lg px-3 py-2 ${page === k ? "bg-ink text-cream" : ""}`}>{pages[k]}</button>
@@ -1230,34 +1255,74 @@ function ContentView() {
         </div>
         <Link href={lp(lang, links[page])} target="_blank" className="ml-auto text-sm font-semibold underline">Zobacz na stronie →</Link>
       </div>
-      {page === "home" && <HomeEditor lang={lang} cms={admin.cms} set={set} />}
-      <div className="mt-5 space-y-6">
-        {CMS_FIELDS.filter((f) => f.page === page).map((f) => {
-          const id = `${f.key}.${lang}`;
-          const changed = id in admin.cms;
-          return (
-            <label key={id} className="block text-sm font-medium">
-              <span className="flex items-center justify-between gap-3">
-                <span>{f.label}</span>
-                {changed && (
-                  <button type="button" onClick={() => set(id, null)} className="text-xs font-normal text-muted underline hover:text-ink">
-                    Przywróć oryginał
-                  </button>
-                )}
-              </span>
-              {f.hint && <span className="mt-0.5 block text-xs font-normal text-muted">{f.hint}</span>}
-              <textarea
-                rows={f.key === "job" ? 4 : f.key === "faq" ? 18 : 9}
-                value={admin.cms[id] ?? cmsDefault(f.key, lang)}
-                onChange={(e) => set(id, e.target.value)}
-                className="mt-1.5 w-full rounded-xl border border-line bg-paper px-3 py-2.5 text-sm leading-relaxed"
-              />
-            </label>
-          );
-        })}
+
+      {page === "home" && (
+        <>
+          <section className="mt-5 rounded-2xl bg-paper/60 p-4 ring-1 ring-line">
+            <h2 className="font-display text-xl">Dane kontaktowe</h2>
+            <p className="text-xs text-muted">Jedne dla całej strony i wszystkich języków: strona główna, stopka, kontakt.</p>
+            <div className="mt-3 grid gap-3 sm:grid-cols-2">
+              {([[SITE_KEYS.phone, "Telefon", CONFIG.phone], [SITE_KEYS.address, "Adres", CONFIG.address]] as const).map(([id, label, def]) => (
+                <label key={id} className="block text-sm font-medium">
+                  <span className="flex items-center justify-between gap-3">{label}{reset(id)}</span>
+                  <input value={draft[id] ?? def} onChange={(e) => set(id, e.target.value)} className="mt-1 w-full rounded-xl border border-line bg-paper px-3 py-2 text-sm" />
+                </label>
+              ))}
+            </div>
+          </section>
+          <HomeEditor lang={lang} cms={draft} set={set} />
+        </>
+      )}
+
+      {page === "careers" && (
+        <div className="mt-5 text-sm font-medium">
+          <div className="flex items-center justify-between gap-3">Oferta pracy (opis i obowiązki){reset(richId("job", lang))}</div>
+          <RichEditor key={`job-${lang}`} value={draft[richId("job", lang)] ?? richDefault("job", lang)} onChange={(v) => set(richId("job", lang), v)} minHeight={220} />
+        </div>
+      )}
+
+      {page === "rules" && (
+        <div className="mt-5 space-y-6 text-sm font-medium">
+          {(["bania", "balia"] as const).map((k) => (
+            <div key={k}>
+              <div className="flex items-center justify-between gap-3">{k === "bania" ? "Regulamin bani" : "Regulamin gorącej beczki"}{reset(richId(k, lang))}</div>
+              <RichEditor key={`${k}-${lang}`} value={draft[richId(k, lang)] ?? richDefault(k, lang)} onChange={(v) => set(richId(k, lang), v)} minHeight={200} />
+            </div>
+          ))}
+          <FaqEditor key={`faq-${lang}`} items={readFaq(draft, lang)} reset={reset(richId("faq", lang))} onChange={(items) => set(richId("faq", lang), JSON.stringify(items))} />
+        </div>
+      )}
+    </div>
+  );
+}
+
+// Pytania FAQ: pytanie w polu tekstowym, odpowiedź w edytorze wizualnym; dodawanie, usuwanie i kolejność.
+function FaqEditor({ items, onChange, reset }: { items: FaqItem[]; onChange: (items: FaqItem[]) => void; reset: React.ReactNode }) {
+  const update = (i: number, p: Partial<FaqItem>) => onChange(items.map((it, j) => (j === i ? { ...it, ...p } : it)));
+  const move = (i: number, d: number) => {
+    const next = [...items];
+    [next[i], next[i + d]] = [next[i + d], next[i]];
+    onChange(next);
+  };
+  return (
+    <div>
+      <div className="flex items-center justify-between gap-3">Częste pytania (FAQ){reset}</div>
+      <div className="mt-2 space-y-3">
+        {items.map((f, i) => (
+          <div key={i} className="rounded-2xl bg-paper/60 p-3 ring-1 ring-line">
+            <div className="flex items-center gap-2">
+              <span className="text-xs font-semibold text-muted">{i + 1}.</span>
+              <input value={f.q} placeholder="Pytanie" onChange={(e) => update(i, { q: e.target.value })} className="flex-1 rounded-lg border border-line bg-paper px-3 py-2 font-semibold" />
+              <button type="button" disabled={i === 0} onClick={() => move(i, -1)} className="h-9 w-9 rounded-lg ring-1 ring-line disabled:opacity-25" aria-label="Wyżej">↑</button>
+              <button type="button" disabled={i === items.length - 1} onClick={() => move(i, 1)} className="h-9 w-9 rounded-lg ring-1 ring-line disabled:opacity-25" aria-label="Niżej">↓</button>
+              <button type="button" onClick={() => onChange(items.filter((_, j) => j !== i))} className="px-2 text-xs text-muted hover:text-ember">Usuń</button>
+            </div>
+            <RichEditor value={f.a} onChange={(v) => update(i, { a: v })} minHeight={80} />
+          </div>
+        ))}
       </div>
-      <Saved />
-    </Page>
+      <button type="button" onClick={() => onChange([...items, { q: "", a: "<p></p>" }])} className="mt-3 rounded-xl px-4 py-2.5 font-semibold ring-1 ring-line">+ Dodaj pytanie</button>
+    </div>
   );
 }
 
