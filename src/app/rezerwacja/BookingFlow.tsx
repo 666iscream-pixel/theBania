@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { ADDONS, CONFIG, type Promo } from "@/lib/config";
 import { activePromo, fillTemplate, horizonDays, isBlacklisted, normalizePhone } from "@/lib/admin";
-import { extrasLong } from "@/lib/bookings";
+import { extrasLong, newBookingId } from "@/lib/bookings";
 import { daysShort, fmtDate, fmtDateShort, fmtHour, isHoliday, isWeekendRate, monthName, pad, todayKey, toKey } from "@/lib/dates";
 import { addonName, calcPrice, zl } from "@/lib/pricing";
 import { BOOKABLE_HOURS, dayFreeStarts, dayOpen, daySlots, findAlternatives, highSeasonFor, REASON_LABEL } from "@/lib/slots";
@@ -168,7 +168,7 @@ function Flow() {
     const extras = extrasLong({ addons });
     if (tubLabel) extras.unshift(`Gorąca beczka ${tubLabel}`);
     addBooking({
-      id: `www-${date}-${start}`,
+      id: newBookingId("www", date, start),
       date,
       start,
       end: start + duration,

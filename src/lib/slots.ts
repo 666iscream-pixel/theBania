@@ -87,15 +87,18 @@ export function daySlots(o: SlotOptions): Slot[] {
       const nextStart = next.length ? Math.min(...next) : CLOSE;
       const before = h - prevEnd;
       const after = nextStart - blockEnd;
-      if (!sellable(before, true)) {
+      const tail = CLOSE - end;
+      // Prośba właściciela (12.2026): rezerwacja dosunięta do sąsiedniej (albo do otwarcia / zamknięcia) jest zawsze OK,
+      // nawet jeśli z drugiej strony zostaje martwe okno — „lepiej stracić 1–2 h niż całą rezerwację”.
+      const flush = before === 0 || (nextStart < CLOSE ? after === 0 : tail === 0);
+      if (!flush && !sellable(before, true)) {
         slots.push({ ...slot, ok: false, reason: "gap-before", detail: `Przed rezerwacją zostałoby ${before} h, których nikt już nie zarezerwuje.` });
         continue;
       }
       // Przed kolejną rezerwacją: liczymy wolne po sprzątaniu.
       // Na koniec dnia: albo kończymy dokładnie o zamknięciu, albo zostaje sprzątanie + min. `minTailHours`
       // (np. 3 h: 17–20 ok, bo potem 21–00; 18–21 i 20–23 odpadają — ogon wieczoru by przepadł).
-      const tail = CLOSE - end;
-      const okAfter = nextStart < CLOSE ? sellable(after, true) : tail === 0 || tail >= BUF + CONFIG.minTailHours;
+      const okAfter = flush || (nextStart < CLOSE ? sellable(after, true) : tail === 0 || tail >= BUF + CONFIG.minTailHours);
       if (!okAfter) {
         const lost = nextStart < CLOSE ? after : Math.max(0, tail - BUF);
         slots.push({

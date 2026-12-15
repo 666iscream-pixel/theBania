@@ -125,6 +125,9 @@ export function extrasList(b: Pick<Booking, "addons" | "tubHours">) {
 
 export const extrasShort = (b: Pick<Booking, "addons" | "tubHours">) => extrasList(b).join(" · ");
 
+// Unikalny numer rezerwacji (dwie rezerwacje na tę samą godzinę nie mogą mieć tego samego id).
+export const newBookingId = (prefix: string, date: string, start: number) => `${prefix}-${date}-${start}-${Date.now().toString(36)}`;
+
 export function rangeKeys(from: string, days: number) {
   return Array.from({ length: days }, (_, i) => addDays(from, i));
 }

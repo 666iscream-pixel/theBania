@@ -21,7 +21,7 @@ type Store = {
   now: Date;
   bookingsFor: (date: string) => Booking[];
   addBooking: (b: Booking) => void;
-  updateBooking: (id: string, patch: Partial<Booking>) => void;
+  updateBooking: (id: string, patch: Partial<Booking>, current?: Booking) => void;
   removeBooking: (id: string) => void;
   admin: AdminSettings;
   setAdmin: (patch: Partial<AdminSettings>) => void;
@@ -77,11 +77,19 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
     return d;
   }, [tick, settings.simHour]);
 
+  // Rezerwacje dnia: wygenerowane demo (bez przeniesionych na inny dzień) + przeniesione na ten dzień z innych dni + dodane.
+  // Id rezerwacji demo zaczyna się od jej pierwotnej daty, np. „2026-12-30-1”.
   const bookingsFor = useCallback(
-    (date: string) =>
-      [...mockBookingsFor(date), ...added.filter((b) => b.date === date)]
+    (date: string) => {
+      const own = mockBookingsFor(date)
         .filter((b) => !removed.includes(b.id))
-        .map((b) => (patched[b.id] ? { ...b, ...patched[b.id] } : b)),
+        .map((b) => (patched[b.id] ? { ...b, ...patched[b.id] } : b))
+        .filter((b) => b.date === date);
+      const movedIn = Object.values(patched).filter(
+        (p): p is Booking => !!p.id && p.date === date && !p.id.startsWith(date) && !removed.includes(p.id),
+      );
+      return [...own, ...movedIn, ...added.filter((b) => b.date === date && !removed.includes(b.id))];
+    },
     [added, patched, removed],
   );
 
@@ -92,9 +100,10 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
     now,
     bookingsFor,
     addBooking: (b) => setAdded((prev) => [...prev, b]),
-    updateBooking: (id, patch) => {
+    // Rezerwację demo zapisujemy w całości, żeby po przeniesieniu na inny dzień pojawiła się w nowej kolumnie.
+    updateBooking: (id, patch, current) => {
       if (added.some((b) => b.id === id)) setAdded((prev) => prev.map((b) => (b.id === id ? { ...b, ...patch } : b)));
-      else setPatched((prev) => ({ ...prev, [id]: { ...prev[id], ...patch } }));
+      else setPatched((prev) => ({ ...prev, [id]: { ...current, ...prev[id], ...patch } }));
     },
     removeBooking: (id) => {
       setAdded((prev) => prev.filter((b) => b.id !== id));

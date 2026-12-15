@@ -5,7 +5,7 @@ import { useMemo, useState } from "react";
 import { ADDONS, CONFIG, PARMISTRZ_PRICE } from "@/lib/config";
 import { activePromo, fillTemplate, isBlacklisted, NOTIFY_EVENTS, TEMPLATE_VARS, unknownVars, type AdminSettings, type NotifyEvent } from "@/lib/admin";
 import { addDays, DAYS_SHORT, fmtDate, fmtDateShort, fmtHour, fromKey, isWeekendRate, monthName, todayKey, toKey } from "@/lib/dates";
-import { extrasList, extrasLong, extrasShort, type Booking } from "@/lib/bookings";
+import { extrasList, extrasLong, extrasShort, newBookingId, type Booking } from "@/lib/bookings";
 import { PHOTOS, photoUrl } from "@/lib/gallery";
 import { delMedia, isStored, putMedia, videoPoster } from "@/lib/media";
 import { asset } from "@/lib/asset";
@@ -394,7 +394,7 @@ function BookingDrawer({ booking, canBan, onClose }: { booking: Booking; canBan:
   const st = statusOf(b);
 
   function patch(p: Partial<Booking>, note: string) {
-    updateBooking(b.id, p);
+    updateBooking(b.id, p, b);
     setB({ ...b, ...p });
     setMsg(note);
   }
@@ -559,7 +559,7 @@ function AddModal({ initial, onClose }: { initial: { date: string; start: number
     const block = f.kind === "block";
     const addons = block ? {} : Object.fromEntries(Object.entries(f.addons).filter(([, q]) => q > 0));
     addBooking({
-      id: `tel-${f.date}-${f.start}-${f.phone || "blok"}`,
+      id: newBookingId("tel", f.date, f.start),
       date: f.date,
       start: f.start,
       end: f.start + f.hours,
