@@ -388,6 +388,7 @@ function BookingDrawer({ booking, canBan, onClose }: { booking: Booking; canBan:
   const [msg, setMsg] = useState("");
   const [moving, setMoving] = useState(false);
   const [editing, setEditing] = useState(false);
+  const [confirmCancel, setConfirmCancel] = useState(false);
   const [ed, setEd] = useState({ name: booking.name, phone: booking.phone, guests: booking.guests, tub: booking.tubHours, addons: { ...(booking.addons || {}) } });
   const [mv, setMv] = useState({ date: booking.date, start: booking.start });
   const banned = b.phone ? isBlacklisted(admin, b.phone, "") : false;
@@ -497,7 +498,7 @@ function BookingDrawer({ booking, canBan, onClose }: { booking: Booking; canBan:
               >
                 Zapisz
               </button>
-              <button onClick={() => setMoving(false)} className="rounded-xl px-4 py-2.5 ring-1 ring-line">Anuluj</button>
+              <button onClick={() => setMoving(false)} className="rounded-xl px-4 py-2.5 ring-1 ring-line">Wróć</button>
             </div>
           </div>
         ) : (
@@ -510,7 +511,17 @@ function BookingDrawer({ booking, canBan, onClose }: { booking: Booking; canBan:
             )}
             {st !== "blocked" && <button onClick={() => setEditing(true)} className="rounded-xl bg-cream py-3 ring-1 ring-line">Edytuj dane i dodatki</button>}
             <button onClick={() => setMoving(true)} className="rounded-xl bg-cream py-3 ring-1 ring-line">Przenieś termin</button>
-            <button onClick={() => { removeBooking(b.id); onClose(); }} className="rounded-xl py-3 text-ember ring-1 ring-ember/40">Anuluj rezerwację</button>
+            {confirmCancel ? (
+              <div className="rounded-xl bg-ember/10 p-3 ring-1 ring-ember/40">
+                <p className="text-ember">Na pewno anulować rezerwację? Tego nie da się cofnąć.</p>
+                <div className="mt-2 grid grid-cols-2 gap-2">
+                  <button onClick={() => { removeBooking(b.id); onClose(); }} className="rounded-lg bg-ember py-2.5 text-white">Tak, anuluj</button>
+                  <button onClick={() => setConfirmCancel(false)} className="rounded-lg bg-paper py-2.5 ring-1 ring-line">Nie</button>
+                </div>
+              </div>
+            ) : (
+              <button onClick={() => setConfirmCancel(true)} className="rounded-xl py-3 text-ember ring-1 ring-ember/40">Anuluj rezerwację</button>
+            )}
             {b.phone && canBan && !banned && (
               <button
                 onClick={() => {
