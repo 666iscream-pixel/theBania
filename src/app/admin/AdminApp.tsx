@@ -337,8 +337,17 @@ function TimeGrid({ days, today, onSelect, onAdd }: { days: string[]; today: str
                     title={b.status === "blocked" ? b.name : `${fmtHour(b.start)}–${fmtHour(b.end)} · ${b.guests} os.
 ${extrasShort(b) || "bez dodatków"}
 ${b.name}`}
-                    className={`absolute flex flex-col items-start justify-start overflow-hidden rounded-lg p-1.5 text-left text-[11px] leading-tight shadow-sm ${STATUS[st].cls} ${bad ? "ring-[3px] ring-ember" : ""}`}
-                    style={{ ...pos, top: (b.start - CONFIG.openHour) * HOUR_PX + 1, height: (b.end - b.start) * HOUR_PX - 2 }}
+                    className={`absolute flex flex-col items-start justify-start overflow-hidden rounded-lg p-1.5 text-left text-[11px] leading-tight shadow-sm ${STATUS[st].cls} ${
+                      bad
+                        ? "h-[var(--h)] w-[var(--w)] ring-[3px] ring-ember hover:z-30 hover:h-auto hover:min-h-[var(--h)] hover:w-48 hover:shadow-2xl focus-visible:z-30 focus-visible:h-auto focus-visible:w-48"
+                        : ""
+                    }`}
+                    // W konflikcie wysokość i szerokość idą przez zmienne CSS — po najechaniu blok się rozwija i widać wszystkie dodatki.
+                    style={
+                      bad
+                        ? ({ left: pos.left, top: (b.start - CONFIG.openHour) * HOUR_PX + 1, "--h": `${(b.end - b.start) * HOUR_PX - 2}px`, "--w": pos.width } as React.CSSProperties)
+                        : { ...pos, top: (b.start - CONFIG.openHour) * HOUR_PX + 1, height: (b.end - b.start) * HOUR_PX - 2 }
+                    }
                   >
                     {bad ? (
                       // Wąski blok w konflikcie: najważniejsze w skrócie, całość po najechaniu i w karcie rezerwacji.
