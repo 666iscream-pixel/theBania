@@ -361,10 +361,16 @@ ${b.name}`}
                       // Wąski blok w konflikcie: najważniejsze w skrócie, całość po najechaniu i w karcie rezerwacji.
                       <>
                         <div className="whitespace-nowrap rounded bg-ember px-1 font-bold text-white">⚠ {b.start}–{b.end % 24 || 24}</div>
-                        {b.status !== "blocked" && (
-                          <div className="mt-0.5 text-[10px] leading-snug">
-                            {b.guests} os.{extrasList(b).length > 0 && ` · ${extrasList(b).join(", ")}`}
-                          </div>
+                        {b.status === "blocked" ? (
+                          <div className="mt-0.5 text-[10px] leading-snug">{b.name}</div>
+                        ) : (
+                          <>
+                            <div className="mt-0.5 text-[10px] leading-snug">
+                              {b.guests} os. {b.source === "phone" ? "✍" : "🌐"}
+                              {extrasList(b).length > 0 && ` · ${extrasList(b).join(", ")}`}
+                            </div>
+                            <div className="mt-0.5 w-full truncate text-[10px] opacity-75">{b.name}</div>
+                          </>
                         )}
                       </>
                     ) : (
