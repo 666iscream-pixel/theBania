@@ -345,7 +345,15 @@ ${b.name}`}
                     // W konflikcie wysokość i szerokość idą przez zmienne CSS — po najechaniu blok się rozwija i widać wszystkie dodatki.
                     style={
                       bad
-                        ? ({ left: pos.left, top: (b.start - CONFIG.openHour) * HOUR_PX + 1, "--h": `${(b.end - b.start) * HOUR_PX - 2}px`, "--w": pos.width } as React.CSSProperties)
+                        ? ({
+                            left: pos.left,
+                            // Późne rezerwacje (koniec dnia) rozwijają się w górę, żeby nie wyjść poza kalendarz.
+                            ...(b.end >= CONFIG.closeHour - 1
+                              ? { bottom: (CONFIG.closeHour - b.end) * HOUR_PX + 1 }
+                              : { top: (b.start - CONFIG.openHour) * HOUR_PX + 1 }),
+                            "--h": `${(b.end - b.start) * HOUR_PX - 2}px`,
+                            "--w": pos.width,
+                          } as React.CSSProperties)
                         : { ...pos, top: (b.start - CONFIG.openHour) * HOUR_PX + 1, height: (b.end - b.start) * HOUR_PX - 2 }
                     }
                   >
