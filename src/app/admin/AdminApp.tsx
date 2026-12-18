@@ -53,6 +53,30 @@ function statusOf(b: Booking): Status {
 
 const HOUR_PX = 44;
 
+// Konflikt: rezerwacje nakładają się albo jedna wchodzi na sprzątanie po drugiej.
+// Online to się nie zdarzy (strona nie pokaże zajętej godziny) — tylko przy ręcznym wpisie lub przeniesieniu.
+type Span = { start: number; end: number };
+function clash(a: Span, b: Span) {
+  return a.start < b.end + CONFIG.bufferHours && b.start < a.end + CONFIG.bufferHours;
+}
+
+// Rezerwacje w konflikcie stają obok siebie (kolumny), żeby żadna nie zasłaniała drugiej.
+function layoutDay(list: Booking[]) {
+  const bad = new Set<string>();
+  list.forEach((a, i) => list.slice(i + 1).forEach((b) => {
+    if (clash(a, b)) { bad.add(a.id); bad.add(b.id); }
+  }));
+  const ends: number[] = [];
+  const lane = new Map<string, number>();
+  for (const b of list.filter((x) => bad.has(x.id)).sort((x, y) => x.start - y.start)) {
+    let i = ends.findIndex((e) => e + CONFIG.bufferHours <= b.start);
+    if (i < 0) i = ends.push(0) - 1;
+    ends[i] = b.end;
+    lane.set(b.id, i);
+  }
+  return { bad, lane, lanes: Math.max(1, ends.length) };
+}
+
 export function AdminApp() {
   const { ready, admin } = useDemo();
   const [role, setRole] = useState<Role | null>(null);
@@ -258,6 +282,7 @@ function CalendarView({
           <span key={s.label} className="flex items-center gap-1.5"><span className={`h-3 w-3 rounded ${s.cls}`} />{s.label}</span>
         ))}
         <span className="flex items-center gap-1.5"><span className="hatch h-3 w-3 rounded ring-1 ring-line" />Sprzątanie</span>
+        <span className="flex items-center gap-1.5"><span className="h-3 w-3 rounded ring-2 ring-ember" />Konflikt — rezerwacje nakładają się</span>
         <span className="text-muted">✍ ręczna · 🌐 online</span>
       </div>
 
@@ -296,8 +321,15 @@ function TimeGrid({ days, today, onSelect, onAdd }: { days: string[]; today: str
             {hours.map((h) => (
               <button key={h} onClick={() => onAdd(d, h)} className="block w-full border-t border-line/70 hover:bg-peach/40" style={{ height: HOUR_PX }} aria-label={`Dodaj ${d} ${h}:00`} />
             ))}
-            {bookingsFor(d).map((b) => {
+            {(() => {
+              const list = bookingsFor(d);
+              const lay = layoutDay(list);
+              return list.map((b) => {
               const st = statusOf(b);
+              const bad = lay.bad.has(b.id);
+              const pos = bad
+                ? { left: `calc(${(100 / lay.lanes) * (lay.lane.get(b.id) || 0)}% + 2px)`, width: `calc(${100 / lay.lanes}% - 4px)` }
+                : { left: 4, right: 4 };
               return (
                 <div key={b.id}>
                   <button
@@ -305,9 +337,10 @@ function TimeGrid({ days, today, onSelect, onAdd }: { days: string[]; today: str
                     title={b.status === "blocked" ? b.name : `${fmtHour(b.start)}–${fmtHour(b.end)} · ${b.guests} os.
 ${extrasShort(b) || "bez dodatków"}
 ${b.name}`}
-                    className={`absolute inset-x-1 flex flex-col items-start justify-start overflow-hidden rounded-lg p-1.5 text-left text-[11px] leading-tight shadow-sm ${STATUS[st].cls}`}
-                    style={{ top: (b.start - CONFIG.openHour) * HOUR_PX + 1, height: (b.end - b.start) * HOUR_PX - 2 }}
+                    className={`absolute flex flex-col items-start justify-start overflow-hidden rounded-lg p-1.5 text-left text-[11px] leading-tight shadow-sm ${STATUS[st].cls} ${bad ? "ring-[3px] ring-ember" : ""}`}
+                    style={{ ...pos, top: (b.start - CONFIG.openHour) * HOUR_PX + 1, height: (b.end - b.start) * HOUR_PX - 2 }}
                   >
+                    {bad && <div className="mb-0.5 rounded bg-ember px-1 font-bold text-white">⚠ konflikt</div>}
                     <div className="font-semibold">
                       {fmtHour(b.start)}–{fmtHour(b.end)}
                       {b.status !== "blocked" && <span className="font-normal"> · {b.guests} os. {b.source === "phone" ? "✍" : "🌐"}</span>}
@@ -327,11 +360,12 @@ ${b.name}`}
                     )}
                   </button>
                   {b.end < CONFIG.closeHour && (
-                    <div className="hatch pointer-events-none absolute inset-x-1 rounded" style={{ top: (b.end - CONFIG.openHour) * HOUR_PX, height: HOUR_PX * CONFIG.bufferHours }} />
+                    <div className="hatch pointer-events-none absolute rounded" style={{ ...pos, top: (b.end - CONFIG.openHour) * HOUR_PX, height: HOUR_PX * CONFIG.bufferHours }} />
                   )}
                 </div>
               );
-            })}
+              });
+            })()}
           </div>
         ))}
       </div>
@@ -389,7 +423,7 @@ function BookingDrawer({ booking, canBan, onClose }: { booking: Booking; canBan:
   const [moving, setMoving] = useState(false);
   const [editing, setEditing] = useState(false);
   const [confirmCancel, setConfirmCancel] = useState(false);
-  const [ed, setEd] = useState({ name: booking.name, phone: booking.phone, guests: booking.guests, tub: booking.tubHours, addons: { ...(booking.addons || {}) } });
+  const [ed, setEd] = useState({ name: booking.name, phone: booking.phone, guests: booking.guests, hours: booking.end - booking.start, tub: booking.tubHours, addons: { ...(booking.addons || {}) } });
   const [mv, setMv] = useState({ date: booking.date, start: booking.start });
   const banned = b.phone ? isBlacklisted(admin, b.phone, "") : false;
   const st = statusOf(b);
@@ -401,6 +435,7 @@ function BookingDrawer({ booking, canBan, onClose }: { booking: Booking; canBan:
   }
 
   const dur = b.end - b.start;
+  const conflicts = bookingsFor(b.date).filter((x) => x.id !== b.id && clash(x, b));
   const moveCheck = useMemo(() => {
     const others = bookingsFor(mv.date).filter((x) => x.id !== b.id);
     return daySlots({ date: mv.date, duration: dur, bookings: others, now, season: settings.season, keepEvening: false }).find((s) => s.start === mv.start);
@@ -434,11 +469,26 @@ function BookingDrawer({ booking, canBan, onClose }: { booking: Booking; canBan:
             </>
           )}
         </dl>
+        {conflicts.length > 0 && (
+          <div className="mt-5 rounded-xl bg-ember/10 p-3 text-sm text-ember ring-1 ring-ember/40">
+            <b>⚠ Konflikt</b> — nakłada się na: {conflicts.map((x) => `${fmtHour(x.start)}–${fmtHour(x.end)} ${x.name}`).join(", ")}. Przenieś albo skróć jedną z rezerwacji.
+          </div>
+        )}
         {msg && <div className="mt-5 rounded-xl bg-moss/15 p-3 text-sm text-moss">{msg}</div>}
 
         {editing ? (
           <div className="mt-6 space-y-3 rounded-2xl bg-cream p-4 text-sm ring-1 ring-line">
             <div className="font-semibold">Edycja rezerwacji</div>
+            <label className="block">Godzin (od {fmtHour(b.start)})
+              <select value={ed.hours} onChange={(e) => setEd({ ...ed, hours: Number(e.target.value), tub: Math.min(ed.tub, Number(e.target.value)) })} className="mt-1 w-full rounded-lg border border-line bg-paper px-2 py-2">
+                {Array.from({ length: CONFIG.closeHour - b.start }, (_, i) => i + 1).filter((h) => h >= CONFIG.minHours || h === dur).map((h) => (
+                  <option key={h} value={h}>{h} h · {fmtHour(b.start)}–{fmtHour(b.start + h)}</option>
+                ))}
+              </select>
+            </label>
+            {bookingsFor(b.date).some((x) => x.id !== b.id && clash(x, { start: b.start, end: b.start + ed.hours })) && (
+              <p className="rounded-lg bg-ember/10 p-2 text-ember">Po zmianie rezerwacja nałoży się na inną — możesz zapisać, w kalendarzu obie będą zaznaczone na czerwono.</p>
+            )}
             {st !== "blocked" && (
               <>
                 <label className="block">Imię i nazwisko
@@ -454,7 +504,7 @@ function BookingDrawer({ booking, canBan, onClose }: { booking: Booking; canBan:
                     </select>
                   </label>
                 </div>
-                <AddonFields hours={dur} tub={ed.tub} addons={ed.addons} onChange={(tub, addons) => setEd({ ...ed, tub, addons })} />
+                <AddonFields hours={ed.hours} tub={ed.tub} addons={ed.addons} onChange={(tub, addons) => setEd({ ...ed, tub, addons })} />
               </>
             )}
             <div className="flex gap-2">
@@ -462,7 +512,7 @@ function BookingDrawer({ booking, canBan, onClose }: { booking: Booking; canBan:
                 onClick={() => {
                   const addons = Object.fromEntries(Object.entries(ed.addons).filter(([, q]) => q > 0));
                   patch(
-                    { name: ed.name.trim() || b.name, phone: ed.phone.trim(), guests: ed.guests, tubHours: ed.tub, addons, extras: extrasLong({ addons }) },
+                    { name: ed.name.trim() || b.name, phone: ed.phone.trim(), guests: ed.guests, end: b.start + ed.hours, tubHours: ed.tub, addons, extras: extrasLong({ addons }) },
                     "Zmiany zapisane.",
                   );
                   setEditing(false);
@@ -473,7 +523,7 @@ function BookingDrawer({ booking, canBan, onClose }: { booking: Booking; canBan:
               </button>
               <button onClick={() => setEditing(false)} className="rounded-xl px-4 py-2.5 ring-1 ring-line">Anuluj</button>
             </div>
-            <p className="text-xs text-muted">Termin zmienisz przyciskiem „Przenieś termin”.</p>
+            <p className="text-xs text-muted">Dzień i godzinę rozpoczęcia zmienisz przyciskiem „Przenieś termin”.</p>
           </div>
         ) : moving ? (
           <div className="mt-6 space-y-3 rounded-2xl bg-cream p-4 text-sm ring-1 ring-line">
@@ -486,10 +536,9 @@ function BookingDrawer({ booking, canBan, onClose }: { booking: Booking; canBan:
                 ))}
               </select>
             </div>
-            {moveBusy ? <p className="text-ember">Ten termin koliduje z inną rezerwacją.</p> : <p className="text-moss">Termin wolny.</p>}
+            {moveBusy ? <p className="text-ember">Ten termin koliduje z inną rezerwacją — możesz zapisać, w kalendarzu obie będą zaznaczone na czerwono.</p> : <p className="text-moss">Termin wolny.</p>}
             <div className="flex gap-2">
               <button
-                disabled={moveBusy}
                 onClick={() => {
                   patch({ date: mv.date, start: mv.start, end: mv.start + dur }, `Przeniesiono na ${fmtDateShort(mv.date)}, ${fmtHour(mv.start)}. Gość dostanie SMS o zmianie.`);
                   setMoving(false);
@@ -566,7 +615,6 @@ function AddModal({ initial, onClose }: { initial: { date: string; start: number
 
   function save(e: React.FormEvent) {
     e.preventDefault();
-    if (busy) return;
     const block = f.kind === "block";
     const addons = block ? {} : Object.fromEntries(Object.entries(f.addons).filter(([, q]) => q > 0));
     addBooking({
@@ -629,7 +677,7 @@ function AddModal({ initial, onClose }: { initial: { date: string; start: number
               </label>
             </div>
             {busy ? (
-              <p className="rounded-lg bg-ember/10 p-2 text-ember">Ten termin koliduje z inną rezerwacją lub sprzątaniem.</p>
+              <p className="rounded-lg bg-ember/10 p-2 text-ember">Ten termin koliduje z inną rezerwacją lub sprzątaniem — możesz zapisać, w kalendarzu obie będą zaznaczone na czerwono.</p>
             ) : !check?.ok ? (
               <p className="rounded-lg bg-amber-100 p-2 text-amber-900">Uwaga: {check?.detail} Menedżer może mimo to dodać rezerwację.</p>
             ) : (
@@ -664,7 +712,7 @@ function AddModal({ initial, onClose }: { initial: { date: string; start: number
                 )}
               </>
             )}
-            <button disabled={busy} className="w-full rounded-xl bg-ember py-3 font-semibold text-white disabled:opacity-30">Zapisz</button>
+            <button className="w-full rounded-xl bg-ember py-3 font-semibold text-white">Zapisz</button>
           </div>
         )}
       </form>

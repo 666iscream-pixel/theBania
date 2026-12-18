@@ -52,6 +52,7 @@ function Flow() {
   const [promoInput, setPromoInput] = useState("");
   const [promo, setPromo] = useState<Promo | null>(null);
   const [promoPopup, setPromoPopup] = useState(false);
+  const [taken, setTaken] = useState(false);
   const [holdUntil, setHoldUntil] = useState<number | null>(null);
   const [remaining, setRemaining] = useState(0);
   const [expired, setExpired] = useState(false);
@@ -68,6 +69,18 @@ function Flow() {
     [date, duration, now, settings.season, settings.keepEvening, bookingsFor],
   );
   const okSlots = slots.filter((s) => s.ok);
+  // Wybrana godzina została zajęta w międzyczasie (np. administrator wpisał rezerwację w panelu).
+  const lost = start !== null && slots.find((s) => s.start === start)?.reason === "busy";
+
+  /* eslint-disable react-hooks/set-state-in-effect */
+  useEffect(() => {
+    if (done || step === 0 || !lost) return;
+    setTaken(true);
+    setStep(0);
+    setStart(null);
+    setHoldUntil(null);
+  }, [lost, step, done]);
+  /* eslint-enable react-hooks/set-state-in-effect */
   const alternatives = useMemo(
     () => (date && okSlots.length === 0 ? findAlternatives({ ...slotOpts, date, bookings: bookingsFor(date) }, bookingsFor, maxDays) : null),
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -149,6 +162,7 @@ function Flow() {
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
+    if (lost) return;
     const digits = normalizePhone(form.phone);
     if (digits.length < 9 || digits.length > 12) {
       setPhoneError(true);
@@ -660,6 +674,25 @@ function Flow() {
         </aside>
       </div>
 
+      {taken && (
+        <div role="alertdialog" aria-modal="true" aria-labelledby="taken-title" className="fixed inset-0 z-50 flex items-center justify-center bg-ink/50 p-4" onClick={() => setTaken(false)}>
+          <div className="w-full max-w-sm rounded-[1.75rem] bg-paper p-7 text-center shadow-2xl" onClick={(e) => e.stopPropagation()}>
+            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-ember/10 text-2xl font-bold text-ember">!</div>
+            <h2 id="taken-title" className="mt-4 font-display text-2xl">{t.takenTitle}</h2>
+            <p className="mt-2 text-sm text-muted">{t.takenText}</p>
+            <button
+              autoFocus
+              onClick={() => {
+                setTaken(false);
+                setTimeout(() => document.getElementById("day-panel")?.scrollIntoView({ behavior: "smooth", block: "start" }), 60);
+              }}
+              className="mt-6 w-full rounded-full bg-ink py-3 font-bold text-peach"
+            >
+              {t.takenBtn}
+            </button>
+          </div>
+        </div>
+      )}
       {promoPopup && (
         <div role="alertdialog" aria-modal="true" aria-labelledby="promo-title" className="fixed inset-0 z-50 flex items-center justify-center bg-ink/50 p-4" onClick={() => setPromoPopup(false)}>
           <div className="w-full max-w-sm rounded-[1.75rem] bg-paper p-7 text-center shadow-2xl" onClick={(e) => e.stopPropagation()}>

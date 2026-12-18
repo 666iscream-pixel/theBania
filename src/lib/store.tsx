@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { mockBookingsFor, type Booking } from "./bookings";
 import type { SeasonMode } from "./slots";
 import { ADMIN_DEFAULTS, type AdminSettings } from "./admin";
@@ -42,6 +42,7 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
   const [admin, setAdminState] = useState<AdminSettings>(ADMIN_DEFAULTS);
   const [loaded, setLoaded] = useState(false);
   const [tick, setTick] = useState(0); // 0 = jeszcze przed hydratacją
+  const lastSaved = useRef(""); // to, co ostatnio zapisaliśmy / odczytaliśmy — chroni przed pętlą między kartami
 
   // Odczyt z localStorage dopiero po hydratacji, żeby serwer i klient renderowały to samo.
   /* eslint-disable react-hooks/set-state-in-effect */
@@ -60,14 +61,36 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
     setLoaded(true);
     setTick(Date.now());
     const t = setInterval(() => setTick(Date.now()), 30000);
-    return () => clearInterval(t);
+    // Panel i strona rezerwacji otwarte w różnych kartach: zmiana w jednej od razu trafia do drugiej
+    // (bez tego karta z nieaktualnymi danymi nadpisywała rezerwacje z panelu).
+    const onStorage = (e: StorageEvent) => {
+      if (e.key !== KEY || !e.newValue || e.newValue === lastSaved.current) return;
+      try {
+        const p = JSON.parse(e.newValue) as Persisted;
+        setS({ ...DEFAULTS, ...p.settings });
+        setAdded(p.added || []);
+        setPatched(p.patched || {});
+        setRemoved(p.removed || []);
+        const admin = { ...ADMIN_DEFAULTS, ...p.admin };
+        setAdminState(admin);
+        lastSaved.current = JSON.stringify({ settings: { ...DEFAULTS, ...p.settings }, added: p.added || [], patched: p.patched || {}, removed: p.removed || [], admin });
+      } catch {}
+    };
+    window.addEventListener("storage", onStorage);
+    return () => {
+      clearInterval(t);
+      window.removeEventListener("storage", onStorage);
+    };
   }, []);
   /* eslint-enable react-hooks/set-state-in-effect */
 
   useEffect(() => {
     if (!loaded) return;
     try {
-      localStorage.setItem(KEY, JSON.stringify({ settings, added, patched, removed, admin } satisfies Persisted));
+      const json = JSON.stringify({ settings, added, patched, removed, admin } satisfies Persisted);
+      if (json === lastSaved.current) return; // dane przyszły z innej karty — nie odsyłamy ich z powrotem
+      lastSaved.current = json;
+      localStorage.setItem(KEY, json);
     } catch {}
   }, [settings, added, patched, removed, admin, loaded]);
 
