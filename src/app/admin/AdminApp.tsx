@@ -340,7 +340,18 @@ ${b.name}`}
                     className={`absolute flex flex-col items-start justify-start overflow-hidden rounded-lg p-1.5 text-left text-[11px] leading-tight shadow-sm ${STATUS[st].cls} ${bad ? "ring-[3px] ring-ember" : ""}`}
                     style={{ ...pos, top: (b.start - CONFIG.openHour) * HOUR_PX + 1, height: (b.end - b.start) * HOUR_PX - 2 }}
                   >
-                    {bad && <div className="mb-0.5 rounded bg-ember px-1 font-bold text-white">⚠ konflikt</div>}
+                    {bad ? (
+                      // Wąski blok w konflikcie: najważniejsze w skrócie, całość po najechaniu i w karcie rezerwacji.
+                      <>
+                        <div className="whitespace-nowrap rounded bg-ember px-1 font-bold text-white">⚠ {b.start}–{b.end % 24 || 24}</div>
+                        {b.status !== "blocked" && (
+                          <div className="mt-0.5 text-[10px] leading-snug">
+                            {b.guests} os.{extrasList(b).length > 0 && ` · ${extrasList(b).join(", ")}`}
+                          </div>
+                        )}
+                      </>
+                    ) : (
+                    <>
                     <div className="font-semibold">
                       {fmtHour(b.start)}–{fmtHour(b.end)}
                       {b.status !== "blocked" && <span className="font-normal"> · {b.guests} os. {b.source === "phone" ? "✍" : "🌐"}</span>}
@@ -357,6 +368,8 @@ ${b.name}`}
                         {single && <div>Na miejscu: {zl(dueOnSite(b, admin).amount)}{b.addons?.parmistrz ? " + parowanie" : ""}</div>}
                         <div className="truncate opacity-75">{b.name}</div>
                       </>
+                    )}
+                    </>
                     )}
                   </button>
                   {b.end < CONFIG.closeHour && (
