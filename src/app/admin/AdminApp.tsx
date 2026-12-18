@@ -353,7 +353,7 @@ ${b.name}`}
                               : { top: (b.start - CONFIG.openHour) * HOUR_PX + 1 }),
                             "--h": `${(b.end - b.start) * HOUR_PX - 2}px`,
                             "--w": pos.width,
-                          } as React.CSSProperties)
+                          } as unknown as React.CSSProperties)
                         : { ...pos, top: (b.start - CONFIG.openHour) * HOUR_PX + 1, height: (b.end - b.start) * HOUR_PX - 2 }
                     }
                   >
